@@ -1,0 +1,98 @@
+import { addMember, changeRole, removeMember } from "@/app/actions/workspace";
+import { Avatar, Badge, Button, Card, ErrorNote, Field, PageHeader, Select, inputClass } from "@/components/ui";
+import { requireWorkspace } from "@/lib/auth";
+import { ROLES, displayName, label } from "@/lib/labels";
+import type { Profile, Role } from "@/lib/types";
+
+export default async function TeamPage({ params, searchParams }: PageProps<"/w/[slug]/team">) {
+  const { slug } = await params;
+  const { error } = (await searchParams) as Record<string, string | undefined>;
+  const { supabase, user, workspace, role } = await requireWorkspace(slug);
+  const isOwner = role === "owner";
+
+  const [{ data: members }, { data: focus }] = await Promise.all([
+    supabase
+      .from("workspace_members")
+      .select("id, user_id, role, profiles(id, full_name, email, avatar_url)")
+      .eq("workspace_id", workspace.id)
+      .order("created_at")
+      .returns<{ id: string; user_id: string; role: Role; profiles: Profile | null }[]>(),
+    supabase
+      .from("project_members")
+      .select("user_id, focus, projects(name)")
+      .eq("workspace_id", workspace.id)
+      .neq("focus", "idle")
+      .returns<{ user_id: string; focus: string; projects: { name: string } | null }[]>(),
+  ]);
+
+  const roleOptions = ROLES.map((r) => ({ value: r, label: label(r) }));
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <PageHeader title="Team" subtitle={`${members?.length ?? 0} members in ${workspace.name}`} />
+      <ErrorNote message={error} />
+
+      <Card className="mt-4">
+        <ul className="divide-y divide-zinc-100">
+          {(members ?? []).map((m) => {
+            const work = (focus ?? []).filter((f) => f.user_id === m.user_id);
+            return (
+              <li key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                <Avatar name={displayName(m.profiles)} />
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">
+                    {displayName(m.profiles)} {m.user_id === user.id && <span className="text-xs text-zinc-400">(you)</span>}
+                  </div>
+                  <div className="text-xs text-zinc-500">{m.profiles?.email}</div>
+                  {work.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-2 text-xs">
+                      {work.map((w, i) => (
+                        <span key={i}>
+                          <Badge value={w.focus} /> {w.projects?.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {isOwner && m.user_id !== user.id ? (
+                  <div className="flex items-center gap-2">
+                    <form action={changeRole} className="flex items-center gap-2">
+                      <input type="hidden" name="slug" value={slug} />
+                      <input type="hidden" name="member_id" value={m.id} />
+                      <Select name="role" defaultValue={m.role} options={roleOptions} className="w-32" />
+                      <Button tone="secondary">Save</Button>
+                    </form>
+                    <form action={removeMember}>
+                      <input type="hidden" name="slug" value={slug} />
+                      <input type="hidden" name="member_id" value={m.id} />
+                      <Button tone="danger">Remove</Button>
+                    </form>
+                  </div>
+                ) : (
+                  <Badge value={m.role} />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+
+      {isOwner && (
+        <Card className="mt-6 p-4">
+          <h2 className="font-semibold">Add a member</h2>
+          <p className="mt-1 text-sm text-zinc-500">They need to create an account first. Email invites come in a later version.</p>
+          <form action={addMember} className="mt-4 grid gap-3 md:grid-cols-[1fr_160px_auto] md:items-end">
+            <input type="hidden" name="slug" value={slug} />
+            <Field label="Email">
+              <input name="email" type="email" required className={inputClass} />
+            </Field>
+            <Field label="Role">
+              <Select name="role" defaultValue="developer" options={roleOptions} />
+            </Field>
+            <Button>Add</Button>
+          </form>
+        </Card>
+      )}
+    </div>
+  );
+}

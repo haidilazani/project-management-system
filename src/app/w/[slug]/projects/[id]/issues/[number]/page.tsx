@@ -1,0 +1,136 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { addComment, updateIssue } from "@/app/actions/issue";
+import { Avatar, Badge, Button, Card, ErrorNote, Field, Select, inputClass } from "@/components/ui";
+import { ISSUE_STATUSES, ISSUE_TYPES, PRIORITIES, displayName, formatDate, label } from "@/lib/labels";
+import { projectPeople, requireProject } from "@/lib/project";
+import type { Issue, IssueComment, Profile } from "@/lib/types";
+
+type Row = Issue & { reporter: Profile | null };
+
+export default async function IssuePage({ params, searchParams }: PageProps<"/w/[slug]/projects/[id]/issues/[number]">) {
+  const { slug, id, number } = await params;
+  const { error } = (await searchParams) as Record<string, string | undefined>;
+  const ctx = await requireProject(slug, id);
+  const { supabase, project, base } = ctx;
+  if (!/^\d+$/.test(number)) notFound();
+
+  const { data: issue } = await supabase
+    .from("issues")
+    .select("*, reporter:profiles!issues_reporter_id_fkey(id, full_name, email, avatar_url)")
+    .eq("project_id", project.id)
+    .eq("number", Number(number))
+    .maybeSingle<Row>();
+  if (!issue) notFound();
+
+  const [{ data: comments }, { data: links }, people] = await Promise.all([
+    supabase
+      .from("issue_comments")
+      .select("id, issue_id, author_id, body, created_at, profiles(id, full_name, email, avatar_url)")
+      .eq("issue_id", issue.id)
+      .order("created_at")
+      .returns<IssueComment[]>(),
+    supabase
+      .from("update_issue_links")
+      .select("dev_updates(id, body, update_date)")
+      .eq("issue_id", issue.id)
+      .returns<{ dev_updates: { id: string; body: string; update_date: string } | null }[]>(),
+    projectPeople(ctx),
+  ]);
+
+  const hidden = (
+    <>
+      <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="project_id" value={project.id} />
+      <input type="hidden" name="issue_id" value={issue.id} />
+      <input type="hidden" name="number" value={issue.number} />
+    </>
+  );
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="space-y-4">
+        <Link href={`${base}/issues`} className="text-sm text-zinc-500 hover:text-zinc-900">
+          ← All issues
+        </Link>
+        <ErrorNote message={error} />
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-zinc-400">#{issue.number}</span>
+            <h2 className="text-xl font-semibold">{issue.title}</h2>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Badge value={issue.status} />
+            <Badge value={issue.type} />
+            <Badge value={issue.priority} />
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">
+            Reported by {displayName(issue.reporter)} on {formatDate(issue.created_at)}
+          </p>
+        </div>
+
+        <Card className="p-4">
+          <p className="whitespace-pre-wrap text-sm">{issue.description || <span className="text-zinc-400">No description.</span>}</p>
+        </Card>
+
+        <h3 className="pt-2 font-semibold">Comments</h3>
+        {(comments ?? []).map((c) => (
+          <Card key={c.id} className="p-4">
+            <div className="mb-1 flex items-center gap-2 text-xs text-zinc-500">
+              <Avatar size="sm" name={displayName(c.profiles)} />
+              {displayName(c.profiles)} · {formatDate(c.created_at)}
+            </div>
+            <p className="whitespace-pre-wrap text-sm">{c.body}</p>
+          </Card>
+        ))}
+        <form action={addComment} className="space-y-2">
+          {hidden}
+          <textarea name="body" rows={3} required className={inputClass} placeholder="Add a comment" />
+          <Button>Comment</Button>
+        </form>
+      </div>
+
+      <div className="space-y-4">
+        <Card className="p-4">
+          <form action={updateIssue} className="space-y-3">
+            {hidden}
+            <Field label="Status">
+              <Select name="status" defaultValue={issue.status} options={ISSUE_STATUSES.map((s) => ({ value: s, label: label(s) }))} />
+            </Field>
+            <Field label="Priority">
+              <Select name="priority" defaultValue={issue.priority} options={PRIORITIES.map((p) => ({ value: p, label: label(p) }))} />
+            </Field>
+            <Field label="Type">
+              <Select name="type" defaultValue={issue.type} options={ISSUE_TYPES.map((t) => ({ value: t, label: label(t) }))} />
+            </Field>
+            <Field label="Assignee">
+              <Select
+                name="assignee_id"
+                defaultValue={issue.assignee_id ?? ""}
+                options={[{ value: "", label: "Unassigned" }, ...people.map((p) => ({ value: p.id, label: displayName(p) }))]}
+              />
+            </Field>
+            <Button className="w-full">Update</Button>
+          </form>
+        </Card>
+
+        {links && links.length > 0 && (
+          <Card className="p-4">
+            <h3 className="mb-2 text-sm font-semibold">Mentioned in dev updates</h3>
+            <ul className="space-y-2">
+              {links.map(
+                (l) =>
+                  l.dev_updates && (
+                    <li key={l.dev_updates.id} className="text-sm">
+                      <div className="text-xs text-zinc-400">{formatDate(l.dev_updates.update_date)}</div>
+                      <div className="line-clamp-2">{l.dev_updates.body}</div>
+                    </li>
+                  ),
+              )}
+            </ul>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

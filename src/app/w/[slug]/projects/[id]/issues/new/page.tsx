@@ -1,5 +1,5 @@
 import { createIssue } from "@/app/actions/issue";
-import { Button, Card, ErrorNote, Field, Select, inputClass } from "@/components/ui";
+import { Button, Card, ErrorNote, Field, SectionTitle, Select, inputClass } from "@/components/ui";
 import { ISSUE_TYPES, PRIORITIES, displayName, label } from "@/lib/labels";
 import { projectPeople, requireProject } from "@/lib/project";
 
@@ -10,8 +10,8 @@ export default async function NewIssuePage({ params, searchParams }: PageProps<"
   const people = await projectPeople(ctx);
 
   return (
-    <Card className="max-w-2xl p-4">
-      <h2 className="mb-4 font-semibold">New issue</h2>
+    <Card className="max-w-2xl p-5">
+      <SectionTitle className="mb-4">New issue</SectionTitle>
       <form action={createIssue} className="space-y-4">
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="project_id" value={ctx.project.id} />

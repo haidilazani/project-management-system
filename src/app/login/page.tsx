@@ -1,18 +1,18 @@
 import { signIn, signUp } from "@/app/actions/auth";
-import { Button, Card, ErrorNote, Field, inputClass } from "@/components/ui";
+import { EntryShell } from "@/components/entry-shell";
+import { Button, ErrorNote, Field, inputClass } from "@/components/ui";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error, notice, mode } = (await searchParams) as Record<string, string | undefined>;
   const isSignUp = mode === "signup";
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <Card className="w-full max-w-sm p-6">
-        <h1 className="text-xl font-semibold">{isSignUp ? "Create your account" : "Sign in"}</h1>
-        <p className="mt-1 text-sm text-zinc-500">Docs, dev updates and issues for every client project.</p>
+    <EntryShell>
+        <h1 className="font-mono text-lg font-medium">{isSignUp ? "Create your account" : "Sign in"}</h1>
+        <p className="mt-1 text-sm text-muted">Docs, dev updates and issues for every client project.</p>
         <form action={isSignUp ? signUp : signIn} className="mt-6 space-y-4">
           <ErrorNote message={error} />
-          {notice && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>}
+          {notice && <p className="rounded-control border border-line bg-well px-3 py-2 text-sm">{notice}</p>}
           {isSignUp && (
             <Field label="Full name">
               <input name="full_name" required className={inputClass} autoComplete="name" />
@@ -33,24 +33,23 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </Field>
           <Button className="w-full">{isSignUp ? "Create account" : "Sign in"}</Button>
         </form>
-        <p className="mt-4 text-center text-sm text-zinc-500">
+        <p className="mt-6 text-sm text-muted">
           {isSignUp ? (
             <>
               Already have an account?{" "}
-              <a href="/login" className="font-medium text-zinc-900 underline">
+              <a href="/login" className="font-medium text-ink underline">
                 Sign in
               </a>
             </>
           ) : (
             <>
               New here?{" "}
-              <a href="/login?mode=signup" className="font-medium text-zinc-900 underline">
+              <a href="/login?mode=signup" className="font-medium text-ink underline">
                 Create an account
               </a>
             </>
           )}
         </p>
-      </Card>
-    </main>
+    </EntryShell>
   );
 }

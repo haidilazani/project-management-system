@@ -48,44 +48,44 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
   );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="space-y-4">
-        <Link href={`${base}/issues`} className="text-sm text-zinc-500 hover:text-zinc-900">
-          ← All issues
+        <Link href={`${base}/issues`} className="block w-fit font-mono text-sm text-muted hover:text-ink">
+          &lt; All issues
         </Link>
         <ErrorNote message={error} />
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-zinc-400">#{issue.number}</span>
-            <h2 className="text-xl font-semibold">{issue.title}</h2>
+          <div className="flex items-baseline gap-3">
+            <span className="font-mono text-faint">#{issue.number}</span>
+            <h2 className="text-xl font-medium">{issue.title}</h2>
           </div>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
             <Badge value={issue.status} />
             <Badge value={issue.type} />
             <Badge value={issue.priority} />
           </div>
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2 text-xs text-muted">
             Reported by {displayName(issue.reporter)} on {formatDate(issue.created_at)}
           </p>
         </div>
 
         <Card className="p-4">
-          <p className="whitespace-pre-wrap text-sm">{issue.description || <span className="text-zinc-400">No description.</span>}</p>
+          <p className="whitespace-pre-wrap text-sm">{issue.description || <span className="text-faint">No description.</span>}</p>
         </Card>
 
-        <h3 className="pt-2 font-semibold">Comments</h3>
+        <h3 className="pt-2 font-mono text-sm font-medium">Comments</h3>
         {(comments ?? []).map((c) => (
           <Card key={c.id} className="p-4">
-            <div className="mb-1 flex items-center gap-2 text-xs text-zinc-500">
+            <div className="mb-1 flex items-center gap-2 text-xs text-muted">
               <Avatar size="sm" name={displayName(c.profiles)} />
-              {displayName(c.profiles)} · {formatDate(c.created_at)}
+              {displayName(c.profiles)}, {formatDate(c.created_at)}
             </div>
             <p className="whitespace-pre-wrap text-sm">{c.body}</p>
           </Card>
         ))}
         <form action={addComment} className="space-y-2">
           {hidden}
-          <textarea name="body" rows={3} required className={inputClass} placeholder="Add a comment" />
+          <textarea name="body" rows={3} required className={inputClass} placeholder="Add a comment" aria-label="Comment" />
           <Button>Comment</Button>
         </form>
       </div>
@@ -116,13 +116,13 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
 
         {links && links.length > 0 && (
           <Card className="p-4">
-            <h3 className="mb-2 text-sm font-semibold">Mentioned in dev updates</h3>
+            <h3 className="mb-3 font-mono text-sm font-medium">Mentioned in dev updates</h3>
             <ul className="space-y-2">
               {links.map(
                 (l) =>
                   l.dev_updates && (
                     <li key={l.dev_updates.id} className="text-sm">
-                      <div className="text-xs text-zinc-400">{formatDate(l.dev_updates.update_date)}</div>
+                      <div className="text-xs text-faint">{formatDate(l.dev_updates.update_date)}</div>
                       <div className="line-clamp-2">{l.dev_updates.body}</div>
                     </li>
                   ),

@@ -1,13 +1,14 @@
-import Link from "next/link";
+import { EntryShell } from "@/components/entry-shell";
+import { LinkButton } from "@/components/ui";
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-6 text-center">
-      <h1 className="text-xl font-semibold">Not found</h1>
-      <p className="text-sm text-zinc-500">This page doesn&apos;t exist, or you don&apos;t have access to it.</p>
-      <Link href="/" className="text-sm underline">
+    <EntryShell>
+      <h1 className="font-mono text-lg font-medium">Not found</h1>
+      <p className="mt-1 text-sm text-muted">This page doesn&apos;t exist, or you don&apos;t have access to it.</p>
+      <LinkButton href="/" className="mt-6">
         Go home
-      </Link>
-    </main>
+      </LinkButton>
+    </EntryShell>
   );
 }

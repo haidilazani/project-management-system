@@ -16,7 +16,7 @@ export default async function NewProjectPage({ params, searchParams }: PageProps
       <form action={createProject} className="space-y-6">
         <input type="hidden" name="slug" value={slug} />
         <ErrorNote message={error} />
-        <Card className="space-y-4 p-4">
+        <Card className="space-y-4 p-5">
           <Field label="Project name">
             <input name="name" required className={inputClass} placeholder="Klinik Sejahtera booking system" />
           </Field>
@@ -34,17 +34,25 @@ export default async function NewProjectPage({ params, searchParams }: PageProps
         </Card>
 
         <fieldset>
-          <legend className="mb-2 text-sm font-medium text-zinc-800">Template</legend>
-          <div className="grid gap-3 md:grid-cols-3">
+          <legend className="mb-3 font-mono text-sm font-medium">Template</legend>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {TEMPLATES.map((t, i) => (
               <label
                 key={t.key}
-                className="cursor-pointer rounded-lg border border-zinc-200 bg-white p-3 has-[:checked]:border-zinc-900 has-[:checked]:ring-1 has-[:checked]:ring-zinc-900"
+                className="group glass cursor-pointer p-4 transition-colors hover:border-edge has-[:checked]:border-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink"
               >
                 <input type="radio" name="template_type" value={t.key} defaultChecked={i === 0} className="sr-only" />
-                <div className="font-medium">{t.label}</div>
-                <div className="text-xs text-zinc-500">{t.description}</div>
-                <div className="mt-2 text-xs text-zinc-400">{t.sections.length} starter docs</div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-medium">{t.label}</span>
+                  <span aria-hidden className="font-mono text-xs whitespace-pre group-has-[:checked]:hidden">
+                    ( )
+                  </span>
+                  <span aria-hidden className="hidden font-mono text-xs group-has-[:checked]:inline">
+                    (*)
+                  </span>
+                </div>
+                <div className="mt-1 text-xs text-muted">{t.description}</div>
+                <div className="mt-3 font-mono text-xs text-faint">{t.sections.length} starter docs</div>
               </label>
             ))}
           </div>

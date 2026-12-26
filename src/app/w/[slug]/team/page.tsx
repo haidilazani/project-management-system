@@ -1,5 +1,5 @@
 import { addMember, changeRole, removeMember } from "@/app/actions/workspace";
-import { Avatar, Badge, Button, Card, ErrorNote, Field, PageHeader, Select, inputClass } from "@/components/ui";
+import { Avatar, Badge, Button, Card, ErrorNote, Field, PageHeader, SectionTitle, Select, inputClass } from "@/components/ui";
 import { requireWorkspace } from "@/lib/auth";
 import { ROLES, displayName, label } from "@/lib/labels";
 import type { Profile, Role } from "@/lib/types";
@@ -33,7 +33,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
       <ErrorNote message={error} />
 
       <Card className="mt-4">
-        <ul className="divide-y divide-zinc-100">
+        <ul className="divide-y divide-line">
           {(members ?? []).map((m) => {
             const work = (focus ?? []).filter((f) => f.user_id === m.user_id);
             return (
@@ -41,25 +41,26 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
                 <Avatar name={displayName(m.profiles)} />
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">
-                    {displayName(m.profiles)} {m.user_id === user.id && <span className="text-xs text-zinc-400">(you)</span>}
+                    {displayName(m.profiles)} {m.user_id === user.id && <span className="text-xs text-faint">(you)</span>}
                   </div>
-                  <div className="text-xs text-zinc-500">{m.profiles?.email}</div>
+                  <div className="text-xs text-muted">{m.profiles?.email}</div>
                   {work.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-2 text-xs">
+                    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
                       {work.map((w, i) => (
-                        <span key={i}>
-                          <Badge value={w.focus} /> {w.projects?.name}
+                        <span key={i} className="inline-flex items-center gap-2">
+                          <Badge value={w.focus} />
+                          {w.projects?.name}
                         </span>
                       ))}
                     </div>
                   )}
                 </div>
                 {isOwner && m.user_id !== user.id ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <form action={changeRole} className="flex items-center gap-2">
                       <input type="hidden" name="slug" value={slug} />
                       <input type="hidden" name="member_id" value={m.id} />
-                      <Select name="role" defaultValue={m.role} options={roleOptions} className="w-32" />
+                      <Select name="role" defaultValue={m.role} options={roleOptions} className="w-32" aria-label={`Role for ${displayName(m.profiles)}`} />
                       <Button tone="secondary">Save</Button>
                     </form>
                     <form action={removeMember}>
@@ -78,9 +79,9 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
       </Card>
 
       {isOwner && (
-        <Card className="mt-6 p-4">
-          <h2 className="font-semibold">Add a member</h2>
-          <p className="mt-1 text-sm text-zinc-500">They need to create an account first. Email invites come in a later version.</p>
+        <Card className="mt-6 p-5">
+          <SectionTitle>Add a member</SectionTitle>
+          <p className="mt-1 text-sm text-muted">They need to create an account first. Email invites come in a later version.</p>
           <form action={addMember} className="mt-4 grid gap-3 md:grid-cols-[1fr_160px_auto] md:items-end">
             <input type="hidden" name="slug" value={slug} />
             <Field label="Email">

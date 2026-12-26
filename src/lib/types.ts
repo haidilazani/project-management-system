@@ -26,6 +26,7 @@ export interface Project {
   id: string;
   workspace_id: string;
   name: string;
+  code: string;
   client_name: string | null;
   template_type: string;
   phase: Phase;
@@ -110,11 +111,14 @@ export interface ActivityEvent {
     | "milestone_done"
     | "milestone_reopened"
     | "milestone_due_moved"
-    | "code_uploaded";
+    | "code_uploaded"
+    | "code_pushed";
   project_name: string;
   milestone_title: string | null;
   headline: string | null;
   issue_number: number | null;
+  actor_name: string | null;
+  projects: { code: string } | null;
   created_at: string;
   profiles: Profile | null;
 }

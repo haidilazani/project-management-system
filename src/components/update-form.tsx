@@ -23,7 +23,7 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
 /** The dev update form. `children` are its ordinary fields; this adds optional code and uploads it before posting. */
-export function UpdateForm({ projectId, children }: { projectId: string; children: ReactNode }) {
+export function UpdateForm({ projectId, repo, children }: { projectId: string; repo?: string; children: ReactNode }) {
   const form = useRef<HTMLFormElement>(null);
   const [scope, setScope] = useState<Scope | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -117,7 +117,8 @@ export function UpdateForm({ projectId, children }: { projectId: string; childre
       className="space-y-3"
     >
       {children}
-      <fieldset className="min-w-0 space-y-3" disabled={pending || reading}>
+      {repo && <p className="text-xs break-words text-muted">Code comes from {repo} on GitHub, so there is nothing to attach.</p>}
+      <fieldset className="min-w-0 space-y-3" hidden={!!repo} disabled={pending || reading}>
         <legend className="mb-1.5 font-mono text-xs font-medium">Code (optional)</legend>
         {!picked && (
           <>

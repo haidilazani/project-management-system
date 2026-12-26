@@ -19,7 +19,7 @@ export default async function TimelinePage({ params, searchParams }: PageProps<"
     projectMilestones(supabase, project.id),
     supabase
       .from("activity_events")
-      .select("*, profiles(id, full_name, email, avatar_url)")
+      .select("*, projects(code), profiles(id, full_name, email, avatar_url)")
       .eq("project_id", project.id)
       .order("created_at", { ascending: false })
       .limit(40)

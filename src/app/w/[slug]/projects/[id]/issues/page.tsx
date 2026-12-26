@@ -82,7 +82,9 @@ export default async function IssuesPage({ params, searchParams }: PageProps<"/w
             {issues.map((i) => (
               <li key={i.id}>
                 <Link href={`${base}/issues/${i.number}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 -outline-offset-2 transition-colors hover:bg-well">
-                  <span className="w-8 font-mono text-xs text-faint">#{i.number}</span>
+                  <span className="min-w-14 font-mono text-xs text-faint">
+                    {project.code}-{i.number}
+                  </span>
                   <div className="min-w-52 flex-1">
                     <div className={`truncate text-sm font-medium ${i.status === "closed" ? "text-faint line-through" : ""}`}>{i.title}</div>
                     <div className="text-xs text-faint">Opened {formatDate(i.created_at)}</div>

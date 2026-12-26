@@ -51,7 +51,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle<{ full_name: string | null }>(),
     supabase
       .from("activity_events")
-      .select("*, profiles(id, full_name, email, avatar_url)")
+      .select("*, projects(code), profiles(id, full_name, email, avatar_url)")
       .eq("workspace_id", workspace.id)
       .order("created_at", { ascending: false })
       .limit(12)

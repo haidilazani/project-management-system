@@ -4,7 +4,7 @@ import { UpdateForm } from "@/components/update-form";
 import { Avatar, Card, EmptyState, ErrorNote, Field, SectionTitle, Select, inputClass } from "@/components/ui";
 import { displayName, formatDate } from "@/lib/labels";
 import { currentMilestone, projectMilestones } from "@/lib/milestones";
-import { requireProject } from "@/lib/project";
+import { projectRepo, requireProject } from "@/lib/project";
 import type { DevUpdate, Issue, LinkKind } from "@/lib/types";
 
 type UpdateWithLinks = DevUpdate & { milestones: { title: string } | null; code_versions: { number: number }[]; update_issue_links: { kind: LinkKind; issues: Pick<Issue, "number" | "title"> | null }[] };
@@ -14,7 +14,7 @@ export default async function UpdatesPage({ params, searchParams }: PageProps<"/
   const { error } = (await searchParams) as Record<string, string | undefined>;
   const { supabase, project, base, user, canManage, today } = await requireProject(slug, id);
 
-  const [{ data: updates }, { data: openIssues }, milestones] = await Promise.all([
+  const [{ data: updates }, { data: openIssues }, milestones, repo] = await Promise.all([
     supabase
       .from("dev_updates")
       .select(
@@ -32,6 +32,7 @@ export default async function UpdatesPage({ params, searchParams }: PageProps<"/
       .order("number", { ascending: false })
       .limit(100),
     projectMilestones(supabase, project.id),
+    projectRepo(supabase, project.id),
   ]);
 
   const active = milestones.filter((m) => m.status !== "done");
@@ -78,7 +79,8 @@ export default async function UpdatesPage({ params, searchParams }: PageProps<"/
                           href={`${base}/issues/${l.issues.number}`}
                           className="font-mono text-xs text-muted underline decoration-edge underline-offset-4 hover:text-ink"
                         >
-                          {l.kind === "finishes" && "Finished "}#{l.issues.number} {l.issues.title}
+                          {l.kind === "finishes" && "Finished "}
+                          {project.code}-{l.issues.number} {l.issues.title}
                         </Link>
                       ),
                   )}
@@ -93,7 +95,7 @@ export default async function UpdatesPage({ params, searchParams }: PageProps<"/
 
       <Card className="h-fit p-5">
         <SectionTitle className="mb-4">Post an update</SectionTitle>
-        <UpdateForm projectId={project.id}>
+        <UpdateForm projectId={project.id} repo={repo?.full_name}>
           <input type="hidden" name="slug" value={slug} />
           <input type="hidden" name="project_id" value={project.id} />
           <ErrorNote message={error} />
@@ -128,7 +130,9 @@ export default async function UpdatesPage({ params, searchParams }: PageProps<"/
               <div className="max-h-60 space-y-1.5 pr-1 overflow-y-auto">
                 {openIssues.map((i) => (
                   <div key={i.id} className="flex items-center gap-2 text-sm">
-                    <span className="text-faint">#{i.number}</span>
+                    <span className="font-mono text-xs whitespace-nowrap text-faint">
+                      {project.code}-{i.number}
+                    </span>
                     <span className="min-w-0 flex-1 truncate" title={i.title}>
                       {i.title}
                     </span>
@@ -137,7 +141,7 @@ export default async function UpdatesPage({ params, searchParams }: PageProps<"/
                       defaultValue=""
                       compact
                       className="w-28 shrink-0"
-                      aria-label={`#${i.number} ${i.title}`}
+                      aria-label={`${project.code}-${i.number} ${i.title}`}
                       options={[
                         { value: "", label: "None" },
                         { value: "mentions", label: "Mentions" },

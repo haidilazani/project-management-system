@@ -99,7 +99,9 @@ export default async function ProjectOverview({ params, searchParams }: PageProp
               {issues.slice(0, 8).map((i) => (
                 <li key={i.id}>
                   <Link href={`${base}/issues/${i.number}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 -outline-offset-2 transition-colors hover:bg-well">
-                    <span className="w-8 font-mono text-xs text-faint">#{i.number}</span>
+                    <span className="min-w-14 font-mono text-xs text-faint">
+                      {project.code}-{i.number}
+                    </span>
                     <span className="min-w-40 flex-1 truncate text-sm">{i.title}</span>
                     <span className="flex gap-4">
                       <Badge value={i.type} />
@@ -172,6 +174,9 @@ export default async function ProjectOverview({ params, searchParams }: PageProp
               <input type="hidden" name="project_id" value={project.id} />
               <Field label="Name">
                 <input name="name" defaultValue={project.name} required className={inputClass} />
+              </Field>
+              <Field label="Short code" hint={`Used for tasks, like ${project.code}-12, and in commit messages.`}>
+                <input name="code" defaultValue={project.code} required pattern="[A-Za-z][A-Za-z0-9]{1,9}" title="2 to 10 letters and digits, starting with a letter" className={`${inputClass} uppercase`} />
               </Field>
               <Field label="Client">
                 <input name="client_name" defaultValue={project.client_name ?? ""} className={inputClass} />

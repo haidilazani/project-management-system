@@ -41,21 +41,28 @@ export async function codeVersions(supabase: SupabaseClient, projectId: string):
 export const fileHref = (base: string, path: string, version?: number, view?: "diff") =>
   `${base}/code/file?${new URLSearchParams({ path, ...(version ? { v: String(version) } : {}), ...(view ? { view } : {}) })}`;
 
+type Shown = { text: string; problem?: undefined } | { text?: undefined; problem: string };
+
+export function showable(bytes: Buffer): Shown {
+  if (bytes.length > MAX_SHOWN_BYTES) return { problem: "This file is too large to show here." };
+  if (bytes.subarray(0, 8000).includes(0)) return { problem: "This isn't a text file." };
+  return { text: bytes.toString("utf8") };
+}
+
 /** A stored file as text, or why it can't be shown. Contents are only ever displayed. */
 export async function readText(
   supabase: SupabaseClient,
   projectId: string,
   sha256: string | null,
-): Promise<{ text: string; problem?: undefined } | { text?: undefined; problem: string }> {
+): Promise<Shown> {
   if (!sha256) return { text: "" };
   const { data, error } = await supabase.storage.from("code").download(`${projectId}/${sha256}`);
   if (error || !data) return { problem: "This file couldn't be loaded from storage." };
-  if (data.size > MAX_SHOWN_BYTES) return { problem: "This file is too large to show here. Download it instead." };
   const bytes = Buffer.from(await data.arrayBuffer());
   // The uploader names the file by its hash, so check the name is honest.
   if (createHash("sha256").update(bytes).digest("hex") !== sha256) {
     return { problem: "This file's contents don't match what was recorded for it, so it isn't shown." };
   }
-  if (bytes.subarray(0, 8000).includes(0)) return { problem: "This isn't a text file. Download it to open it." };
-  return { text: bytes.toString("utf8") };
+  const shown = showable(bytes);
+  return shown.problem ? { problem: `${shown.problem} Download it to open it.` } : shown;
 }

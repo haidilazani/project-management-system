@@ -14,6 +14,7 @@ const VERB: Record<ActivityEvent["kind"], string> = {
   milestone_reopened: "work resumed on a milestone",
   milestone_due_moved: "moved a due date",
   code_uploaded: "uploaded code",
+  code_pushed: "pushed code",
 };
 
 /**
@@ -38,18 +39,19 @@ export function ActivityFeed({
   return (
     <ul className="divide-y divide-line">
       {events.map((e) => {
+        const who = e.profiles ? displayName(e.profiles) : (e.actor_name ?? "Unknown");
         const base = href(e.project_id);
-        const target = base && (e.issue_number ? `${base}/issues/${e.issue_number}` : e.kind === "update_posted" ? `${base}/updates` : e.kind === "code_uploaded" ? `${base}/code` : `${base}/timeline`);
+        const target = base && (e.issue_number ? `${base}/issues/${e.issue_number}` : e.kind === "update_posted" ? `${base}/updates` : e.kind === "code_uploaded" || e.kind === "code_pushed" ? `${base}/code` : `${base}/timeline`);
         const isNew = !!newSince && Date.parse(e.created_at) > Date.parse(newSince);
-        const line = e.headline ? `${e.issue_number ? `#${e.issue_number} ` : ""}${e.headline}` : e.milestone_title;
+        const line = e.headline ? `${e.issue_number ? `${e.projects?.code ?? "#"}${e.projects ? "-" : ""}${e.issue_number} ` : ""}${e.headline}` : e.milestone_title;
         const where = [showProject && e.project_name, e.headline && e.milestone_title].filter(Boolean).join(" / ");
         return (
           <li key={e.id} className="flex gap-3 px-4 py-3">
-            <Avatar size="sm" name={displayName(e.profiles)} />
+            <Avatar size="sm" name={who} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
                 <span>
-                  <span className="font-medium text-ink">{displayName(e.profiles)}</span> {VERB[e.kind]}
+                  <span className="font-medium text-ink">{who}</span> {VERB[e.kind]}
                 </span>
                 {isNew && <span className="font-mono font-medium text-ink">[new]</span>}
                 <time dateTime={e.created_at} className="ml-auto whitespace-nowrap text-faint">

@@ -17,11 +17,11 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
   const [{ data: projects }, { data: profile }, { data: memberships }, { data: assigned }] = await Promise.all([
     supabase
       .from("projects")
-      .select("id, name, phase")
+      .select("id, name, phase, code")
       .eq("workspace_id", workspace.id)
       .is("archived_at", null)
       .order("updated_at", { ascending: false })
-      .returns<Pick<Project, "id" | "name" | "phase">[]>(),
+      .returns<Pick<Project, "id" | "name" | "phase" | "code">[]>(),
     supabase.from("profiles").select("full_name, email").eq("id", user.id).maybeSingle(),
     supabase.from("workspace_members").select("workspaces(name, slug)").eq("user_id", user.id),
     supabase
@@ -103,7 +103,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
           <Badge value={next.priority} />
           <p className="mt-3 text-sm font-medium">Next up for you</p>
           <p className="mt-1 line-clamp-2 text-sm text-muted">
-            #{next.number} {next.title}
+            {list.find((p) => p.id === next.project_id)?.code}-{next.number} {next.title}
           </p>
           <LinkButton tone="secondary" href={`/w/${slug}/projects/${next.project_id}/issues/${next.number}`} className="mt-4 w-full">
             Open issue

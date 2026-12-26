@@ -54,11 +54,18 @@ export async function updateProject(formData: FormData) {
   const projectId = s(formData, "project_id");
   const { supabase } = await requireWorkspace(slug);
   const patch: Record<string, string | null> = {};
-  for (const key of ["name", "client_name", "phase", "health", "start_date", "target_date"]) {
+  for (const key of ["name", "code", "client_name", "phase", "health", "start_date", "target_date"]) {
     if (formData.has(key)) patch[key] = orNull(s(formData, key));
   }
   const { error } = await supabase.from("projects").update(patch).eq("id", projectId);
-  if (error) redirect(`/w/${slug}/projects/${projectId}?error=${encodeURIComponent(error.message)}`);
+  if (error) {
+    const message = error.message.includes("projects_code_unique")
+      ? "Another project already uses that short code."
+      : error.message.includes("projects_code_format")
+        ? "A short code is 2 to 10 letters and digits, starting with a letter."
+        : error.message;
+    redirect(`/w/${slug}/projects/${projectId}?error=${encodeURIComponent(message)}`);
+  }
   revalidatePath(`/w/${slug}`, "layout");
 }
 

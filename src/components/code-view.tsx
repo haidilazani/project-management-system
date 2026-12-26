@@ -1,13 +1,16 @@
 import { structuredPatch } from "diff";
 import type { Change } from "@/lib/code";
 
-export const CHANGE: Record<Change, { glyph: string; text: string }> = {
+type Hunk = { oldStart: number; newStart: number; lines: string[] };
+
+export const CHANGE: Record<Change | "renamed", { glyph: string; text: string }> = {
   added: { glyph: "[+]", text: "New" },
   modified: { glyph: "[~]", text: "Changed" },
   removed: { glyph: "[-]", text: "Removed" },
+  renamed: { glyph: "[>]", text: "Renamed" },
 };
 
-export function ChangeMark({ change }: { change: Change }) {
+export function ChangeMark({ change }: { change: Change | "renamed" }) {
   return (
     <span className={`font-mono text-xs whitespace-nowrap ${change === "removed" ? "text-signal" : ""}`}>
       <span aria-hidden>{CHANGE[change].glyph} </span>
@@ -41,7 +44,21 @@ export function DiffView({ before, after }: { before: string; after: string }) {
   const patch = structuredPatch("", "", before, after, undefined, undefined, { context: 3, timeout: 2000 });
   if (!patch) return <p className="px-4 py-6 text-sm text-muted">These two versions are too different to compare line by line.</p>;
   if (!patch.hunks.length) return <p className="px-4 py-6 text-sm text-muted">No lines changed.</p>;
+  return <Hunks hunks={patch.hunks} />;
+}
 
+/** A diff as GitHub sends it. */
+export function PatchView({ patch }: { patch: string }) {
+  const hunks: Hunk[] = [];
+  for (const line of patch.split("\n")) {
+    const start = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+    if (start) hunks.push({ oldStart: Number(start[1]), newStart: Number(start[2]), lines: [] });
+    else hunks.at(-1)?.lines.push(line);
+  }
+  return <Hunks hunks={hunks} />;
+}
+
+function Hunks({ hunks }: { hunks: Hunk[] }) {
   return (
     <div className="overflow-x-auto pb-2">
       <table className="w-full font-mono text-xs leading-5">
@@ -54,7 +71,7 @@ export function DiffView({ before, after }: { before: string; after: string }) {
             <th>Text</th>
           </tr>
         </thead>
-        {patch.hunks.map((hunk) => {
+        {hunks.map((hunk) => {
           let oldLine = hunk.oldStart;
           let newLine = hunk.newStart;
           return (

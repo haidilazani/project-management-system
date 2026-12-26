@@ -30,6 +30,30 @@ Built with **Next.js 16** (App Router, server actions), **TypeScript**, **Tailwi
 - Each upload makes a numbered version that can't be edited. Owners and planners can delete one. The Code tab has the latest files, each file's history and line-by-line changes.
 - Limits: 10 MB a file, 200 MB an upload, 5000 files a project.
 
+## GitHub
+
+- Link one repo and its main branch to a project. While it's linked, the Code tab shows GitHub's files and uploads are off.
+- Every push is recorded: who pushed, the commit messages, the files and their diffs.
+- `fixes HR-12` in a commit on the main branch closes task 12 of the project with short code HR. `closes` and `resolves` work too, and so do lists: `fixes HR-12, HR-13`. A plain `#12` is ignored.
+- Short codes are in the project settings. People set their GitHub username on the Team page, so their pushes carry their name here.
+
+### Connecting GitHub
+
+1. On GitHub, go to Settings > Developer settings > GitHub Apps > New GitHub App (or the same page of your organization).
+2. Fill in, with your site's address in place of `https://your-site`:
+   - Callback URL: `https://your-site/api/github/callback`
+   - "Request user authorization (OAuth) during installation": off
+   - Setup URL: `https://your-site/api/github/installed`, with "Redirect on update" on
+   - Webhook: active, URL `https://your-site/api/github/webhook`, and a long random secret
+   - Repository permissions: Contents, read-only. Nothing else.
+   - Subscribe to events: Push
+   - Where it can be installed: "Any account" if your repos are in more than one account or organization
+3. Create the app, then make a client secret and a private key on its page.
+4. Fill in the GitHub part of `.env.example` in your environment, and set `NEXT_PUBLIC_SITE_URL` to your site's address.
+5. In a project, open Code > Link a GitHub repo.
+
+GitHub has to reach the webhook URL, so pushes aren't recorded on `localhost` unless you use a tunnel.
+
 Not yet: AI assistant, billing, client view, email invites, attachments on issues and documents (the table and storage bucket exist).
 
 ## Getting started
@@ -67,7 +91,7 @@ supabase/
 
 ## Data model
 
-16 tables: `workspaces`, `profiles`, `workspace_members`, `projects`, `project_members`, `documents`, `dev_updates`, `issues`, `issue_comments`, `update_issue_links`, `attachments`, `milestones`, `activity_events` (written only by triggers), `activity_reads`, `code_versions`, `code_files`. Every child table carries `workspace_id`, filled in automatically by a trigger from its parent. Issue numbers count up per project. See the system design doc for the ERD.
+21 tables: `workspaces`, `profiles`, `workspace_members`, `projects`, `project_members`, `documents`, `dev_updates`, `issues`, `issue_comments`, `update_issue_links`, `attachments`, `milestones`, `activity_events` (written only by triggers), `activity_reads`, `code_versions`, `code_files`, `project_repos`, `code_pushes`, `code_commits`, `code_push_files`, `commit_issue_links`. Every child table carries `workspace_id`, filled in automatically by a trigger from its parent. Issue numbers count up per project. See the system design doc for the ERD.
 
 ## Testing the security rules
 

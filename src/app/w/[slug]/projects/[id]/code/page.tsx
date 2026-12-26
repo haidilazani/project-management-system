@@ -1,45 +1,55 @@
 import Link from "next/link";
-import { Avatar, Card, EmptyState, SectionTitle } from "@/components/ui";
+import { unlinkRepo } from "@/app/actions/github";
+import { ConfirmButton } from "@/components/confirm-button";
+import { FileTree } from "@/components/file-tree";
+import { Avatar, Card, EmptyState, ErrorNote, SectionTitle } from "@/components/ui";
 import { codeVersions, fileHref } from "@/lib/code";
 import type { Manifest } from "@/lib/code-upload";
+import { GitHubError, githubReady, repoTree, type Repo } from "@/lib/github";
 import { displayName, formatDate } from "@/lib/labels";
-import { requireProject } from "@/lib/project";
-
-type Folder = { folders: Map<string, Folder>; files: { name: string; path: string; size: number }[] };
-
-function toTree(manifest: Manifest): Folder {
-  const root: Folder = { folders: new Map(), files: [] };
-  for (const path of Object.keys(manifest).sort((a, b) => a.localeCompare(b))) {
-    const parts = path.split("/");
-    const name = parts.pop()!;
-    let at = root;
-    for (const part of parts) {
-      if (!at.folders.has(part)) at.folders.set(part, { folders: new Map(), files: [] });
-      at = at.folders.get(part)!;
-    }
-    at.files.push({ name, path, size: manifest[path].s });
-  }
-  return root;
-}
-
-const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
+import { projectRepo, requireProject } from "@/lib/project";
+import type { Profile } from "@/lib/types";
 
 export default async function CodePage({ params, searchParams }: PageProps<"/w/[slug]/projects/[id]/code">) {
   const { slug, id } = await params;
-  const { v } = (await searchParams) as Record<string, string | undefined>;
-  const { supabase, project, base } = await requireProject(slug, id);
+  const { v, source, error: problem } = (await searchParams) as Record<string, string | undefined>;
+  const { supabase, project, base, canManage } = await requireProject(slug, id);
 
-  const versions = await codeVersions(supabase, project.id);
+  const [repo, versions] = await Promise.all([projectRepo(supabase, project.id), codeVersions(supabase, project.id)]);
+  if (repo && source !== "uploads" && !v) {
+    return (
+      <div className="space-y-4">
+        <ErrorNote message={problem} />
+        <GitHubCode slug={slug} projectId={project.id} base={base} repo={repo} canManage={canManage} hasUploads={versions.length > 0} />
+      </div>
+    );
+  }
+  const connect = !repo && canManage && (
+    <p className="text-sm text-muted">
+      {githubReady() ? (
+        <a href={`/api/github/connect?${new URLSearchParams({ slug, project: project.id })}`} className="underline decoration-edge underline-offset-4 hover:text-ink">
+          Link a GitHub repo
+        </a>
+      ) : (
+        "To link a GitHub repo, set up the GitHub App first. The README has the steps."
+      )}
+    </p>
+  );
+
   const latest = versions[0];
   if (!latest) {
     return (
-      <EmptyState title="No code yet">
-        Attach files, a folder or a zip when you post in the{" "}
-        <Link href={`${base}/updates`} className="underline">
-          dev log
-        </Link>
-        .
-      </EmptyState>
+      <div className="space-y-4">
+        <ErrorNote message={problem} />
+        <EmptyState title="No code yet">
+          Attach files, a folder or a zip when you post in the{" "}
+          <Link href={`${base}/updates`} className="underline">
+            dev log
+          </Link>
+          .
+        </EmptyState>
+        {connect}
+      </div>
     );
   }
   const shown = versions.find((x) => String(x.number) === v) ?? latest;
@@ -47,72 +57,160 @@ export default async function CodePage({ params, searchParams }: PageProps<"/w/[
   if (error) throw new Error(error.message);
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <Card className="h-fit overflow-hidden">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line px-4 py-3">
-          <SectionTitle>{shown === latest ? "Latest files" : `Files in version ${shown.number}`}</SectionTitle>
-          <span className="text-xs text-muted">
-            {shown.file_count} file{shown.file_count === 1 ? "" : "s"}, version {shown.number}
-            {shown !== latest && (
-              <>
-                {". "}
-                <Link href={`${base}/code`} className="underline underline-offset-4 hover:text-ink">
-                  Show latest
+    <div className="space-y-4">
+      <ErrorNote message={problem} />
+      {repo ? (
+        <p className="text-sm text-muted">
+          These are older uploads.{" "}
+          <Link href={`${base}/code`} className="underline underline-offset-4 hover:text-ink">
+            Current code is on GitHub
+          </Link>
+        </p>
+      ) : (
+        connect
+      )}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <Card className="h-fit overflow-hidden">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line px-4 py-3">
+            <SectionTitle>{shown === latest && !repo ? "Latest files" : `Files in version ${shown.number}`}</SectionTitle>
+            <span className="text-xs text-muted">
+              {shown.file_count} file{shown.file_count === 1 ? "" : "s"}, version {shown.number}
+              {shown !== latest && (
+                <>
+                  {". "}
+                  <Link href={`${base}/code${repo ? "?source=uploads" : ""}`} className="underline underline-offset-4 hover:text-ink">
+                    Show latest
+                  </Link>
+                </>
+              )}
+            </span>
+          </div>
+          <FileTree
+            files={Object.entries(manifest as Manifest).map(([path, f]) => ({ path, size: f.s }))}
+            href={(path) => fileHref(base, path, shown.number)}
+          />
+        </Card>
+
+        <Card className="h-fit overflow-hidden">
+          <SectionTitle className="border-b border-line px-4 py-3">Versions</SectionTitle>
+          <ol className="divide-y divide-line">
+            {versions.map((x) => (
+              <li key={x.id}>
+                <Link href={`${base}/code/versions/${x.number}`} className="block px-4 py-3 -outline-offset-2 transition-colors hover:bg-well">
+                  <div className="flex items-center gap-2 text-xs text-muted">
+                    <Avatar size="sm" name={displayName(x.profiles)} />
+                    <span className="font-mono font-medium text-ink">Version {x.number}</span>
+                    <span className="ml-auto">{formatDate(x.created_at)}</span>
+                  </div>
+                  {x.dev_updates && <p className="mt-1.5 line-clamp-2 text-sm break-words">{x.dev_updates.headline ?? x.dev_updates.body}</p>}
+                  <p className="mt-1 font-mono text-xs text-muted">
+                    {x.added} new, {x.modified} changed, {x.removed} removed
+                  </p>
                 </Link>
-              </>
-            )}
-          </span>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+type PushRow = { id: string; branch: string; is_main: boolean; pusher_login: string; commit_count: number; created_at: string; profiles: Profile | null; code_commits: { message: string }[] };
+
+async function GitHubCode({
+  slug,
+  projectId,
+  base,
+  repo,
+  canManage,
+  hasUploads,
+}: {
+  slug: string;
+  projectId: string;
+  base: string;
+  repo: Repo;
+  canManage: boolean;
+  hasUploads: boolean;
+}) {
+  const { supabase } = await requireProject(slug, projectId);
+  const [tree, { data: pushes }] = await Promise.all([
+    repoTree(repo).catch((e) => (e instanceof GitHubError ? e.status : 0)),
+    supabase
+      .from("code_pushes")
+      .select("id, branch, is_main, pusher_login, commit_count, created_at, profiles(id, full_name, email, avatar_url), code_commits(message)")
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: false })
+      .limit(30)
+      .order("position", { referencedTable: "code_commits", ascending: false })
+      .limit(1, { referencedTable: "code_commits" })
+      .returns<PushRow[]>(),
+  ]);
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0 space-y-4">
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line px-4 py-3">
+            <SectionTitle>Latest files</SectionTitle>
+            <span className="text-xs break-all text-muted">
+              {repo.full_name}, {repo.main_branch}
+            </span>
+          </div>
+          {typeof tree === "number" ? (
+            <p className="px-4 py-6 text-sm text-muted">
+              {tree === 409
+                ? "This repo is empty."
+                : tree === 404 || tree === 401 || tree === 403
+                  ? "GitHub no longer lets the app read this repo or branch. A planner or owner can link it again."
+                  : "GitHub didn't answer. Try again in a moment."}
+            </p>
+          ) : (
+            <>
+              <FileTree files={tree.files} href={(path) => `${base}/code/github?${new URLSearchParams({ path })}`} />
+              {tree.truncated && <p className="border-t border-line px-4 py-3 text-xs text-muted">This repo is very large, so GitHub listed only part of it.</p>}
+            </>
+          )}
+        </Card>
+        <div className="flex flex-wrap items-center gap-4 text-sm text-muted">
+          {hasUploads && (
+            <Link href={`${base}/code?source=uploads`} className="underline decoration-edge underline-offset-4 hover:text-ink">
+              Older uploads
+            </Link>
+          )}
+          {canManage && (
+            <form action={unlinkRepo} className="ml-auto">
+              <input type="hidden" name="slug" value={slug} />
+              <input type="hidden" name="project_id" value={projectId} />
+              <ConfirmButton tone="danger" message={`Unlink ${repo.full_name}? Recorded pushes are kept, and code can be uploaded again.`}>
+                Unlink repo
+              </ConfirmButton>
+            </form>
+          )}
         </div>
-        <div className="p-2">
-          <Tree folder={toTree(manifest as Manifest)} open={shown.file_count <= 60} href={(path) => fileHref(base, path, shown.number)} />
-        </div>
-      </Card>
+      </div>
 
       <Card className="h-fit overflow-hidden">
-        <SectionTitle className="border-b border-line px-4 py-3">Versions</SectionTitle>
+        <SectionTitle className="border-b border-line px-4 py-3">Pushes</SectionTitle>
         <ol className="divide-y divide-line">
-          {versions.map((x) => (
-            <li key={x.id}>
-              <Link href={`${base}/code/versions/${x.number}`} className="block px-4 py-3 -outline-offset-2 transition-colors hover:bg-well">
+          {(pushes ?? []).map((p) => (
+            <li key={p.id}>
+              <Link href={`${base}/code/pushes/${p.id}`} className="block px-4 py-3 -outline-offset-2 transition-colors hover:bg-well">
                 <div className="flex items-center gap-2 text-xs text-muted">
-                  <Avatar size="sm" name={displayName(x.profiles)} />
-                  <span className="font-mono font-medium text-ink">Version {x.number}</span>
-                  <span className="ml-auto">{formatDate(x.created_at)}</span>
+                  <Avatar size="sm" name={p.profiles ? displayName(p.profiles) : p.pusher_login} />
+                  <span className="min-w-0 truncate font-medium text-ink">{p.profiles ? displayName(p.profiles) : p.pusher_login}</span>
+                  <span className="ml-auto whitespace-nowrap">{formatDate(p.created_at)}</span>
                 </div>
-                {x.dev_updates && <p className="mt-1.5 line-clamp-2 text-sm break-words">{x.dev_updates.headline ?? x.dev_updates.body}</p>}
-                <p className="mt-1 font-mono text-xs text-muted">
-                  {x.added} new, {x.modified} changed, {x.removed} removed
+                {p.code_commits[0] && <p className="mt-1.5 line-clamp-2 text-sm break-words">{p.code_commits[0].message.split("\n")[0]}</p>}
+                <p className={`mt-1 font-mono text-xs break-all ${p.is_main ? "" : "text-muted"}`}>
+                  {p.commit_count} commit{p.commit_count === 1 ? "" : "s"} to {p.branch}
                 </p>
               </Link>
             </li>
           ))}
         </ol>
+        {!pushes?.length && <p className="px-4 py-6 text-sm text-muted">Pushes show up here from now on.</p>}
       </Card>
     </div>
-  );
-}
-
-function Tree({ folder, open, href }: { folder: Folder; open: boolean; href: (path: string) => string }) {
-  return (
-    <ul className="font-mono text-sm">
-      {[...folder.folders].map(([name, inner]) => (
-        <li key={name}>
-          <details open={open}>
-            <summary className="cursor-pointer rounded-control px-2 py-1 hover:bg-well">{name}/</summary>
-            <div className="ml-3 border-l border-line pl-2">
-              <Tree folder={inner} open={open} href={href} />
-            </div>
-          </details>
-        </li>
-      ))}
-      {folder.files.map((f) => (
-        <li key={f.path}>
-          <Link href={href(f.path)} prefetch={false} className="flex justify-between gap-4 rounded-control px-2 py-1 hover:bg-well">
-            <span className="min-w-0 truncate">{f.name}</span>
-            <span className="shrink-0 text-xs text-faint">{size(f.size)}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }

@@ -4,7 +4,7 @@ import { addComment, updateIssue } from "@/app/actions/issue";
 import { Avatar, Badge, Button, Card, ErrorNote, Field, Select, inputClass } from "@/components/ui";
 import { ISSUE_STATUSES, ISSUE_TYPES, PRIORITIES, displayName, formatDate, label } from "@/lib/labels";
 import { projectMilestones } from "@/lib/milestones";
-import { projectPeople, requireProject } from "@/lib/project";
+import { projectPeople, projectRepo, requireProject } from "@/lib/project";
 import type { Issue, IssueComment, LinkKind, Profile } from "@/lib/types";
 
 type Row = Issue & { reporter: Profile | null };
@@ -24,7 +24,7 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
     .maybeSingle<Row>();
   if (!issue) notFound();
 
-  const [{ data: comments }, { data: links }, people, milestones] = await Promise.all([
+  const [{ data: comments }, { data: links }, people, milestones, { data: commits }, repo] = await Promise.all([
     supabase
       .from("issue_comments")
       .select("id, issue_id, author_id, body, created_at, profiles(id, full_name, email, avatar_url)")
@@ -38,6 +38,12 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
       .returns<{ kind: LinkKind; dev_updates: { id: string; headline: string | null; body: string; update_date: string } | null }[]>(),
     projectPeople(ctx),
     projectMilestones(supabase, project.id),
+    supabase
+      .from("commit_issue_links")
+      .select("push_id, sha, code_commits(message, author_name, author_login)")
+      .eq("issue_id", issue.id)
+      .returns<{ push_id: string; sha: string; code_commits: { message: string; author_name: string; author_login: string | null } | null }[]>(),
+    projectRepo(supabase, project.id),
   ]);
 
   const hidden = (
@@ -58,7 +64,9 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
         <ErrorNote message={error} />
         <div>
           <div className="flex items-baseline gap-3">
-            <span className="font-mono text-faint">#{issue.number}</span>
+            <span className="font-mono whitespace-nowrap text-faint">
+              {project.code}-{issue.number}
+            </span>
             <h2 className="text-xl font-medium">{issue.title}</h2>
           </div>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
@@ -123,6 +131,33 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
             <Button className="w-full">Update</Button>
           </form>
         </Card>
+
+        {commits && commits.length > 0 && (
+          <Card className="p-4">
+            <h3 className="mb-3 font-mono text-sm font-medium">Finished by commit</h3>
+            <ul className="space-y-2">
+              {commits.map((c) => (
+                <li key={c.sha} className="text-sm">
+                  <Link href={`${base}/code/pushes/${c.push_id}`} className="line-clamp-2 break-words hover:underline hover:underline-offset-4">
+                    {c.code_commits?.message.split("\n")[0]}
+                  </Link>
+                  <div className="text-xs text-faint">
+                    {c.code_commits?.author_login ?? c.code_commits?.author_name}, <span className="font-mono">{c.sha.slice(0, 7)}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        {repo && issue.status !== "closed" && (
+          <p className="px-1 text-xs text-muted">
+            Write{" "}
+            <code className="font-mono text-ink">
+              fixes {project.code}-{issue.number}
+            </code>{" "}
+            in a commit on {repo.main_branch} to close this.
+          </p>
+        )}
 
         {links && links.length > 0 && (
           <Card className="p-4">

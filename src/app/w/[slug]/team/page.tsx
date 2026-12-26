@@ -1,3 +1,4 @@
+import { setGithubUsername } from "@/app/actions/github";
 import { addMember, changeRole, removeMember, setTimezone } from "@/app/actions/workspace";
 import { Avatar, Badge, Button, Card, ErrorNote, Field, PageHeader, SectionTitle, Select, inputClass } from "@/components/ui";
 import { requireWorkspace } from "@/lib/auth";
@@ -13,10 +14,10 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
   const [{ data: members }, { data: focus }] = await Promise.all([
     supabase
       .from("workspace_members")
-      .select("id, user_id, role, profiles(id, full_name, email, avatar_url)")
+      .select("id, user_id, role, profiles(id, full_name, email, avatar_url, github_username)")
       .eq("workspace_id", workspace.id)
       .order("created_at")
-      .returns<{ id: string; user_id: string; role: Role; profiles: Profile | null }[]>(),
+      .returns<{ id: string; user_id: string; role: Role; profiles: (Profile & { github_username: string | null }) | null }[]>(),
     supabase
       .from("project_members")
       .select("user_id, focus, projects(name)")
@@ -43,7 +44,10 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
                   <div className="font-medium">
                     {displayName(m.profiles)} {m.user_id === user.id && <span className="text-xs text-faint">(you)</span>}
                   </div>
-                  <div className="text-xs text-muted">{m.profiles?.email}</div>
+                  <div className="text-xs text-muted">
+                    {m.profiles?.email}
+                    {m.profiles?.github_username && `, ${m.profiles.github_username} on GitHub`}
+                  </div>
                   {work.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
                       {work.map((w, i) => (
@@ -76,6 +80,24 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
             );
           })}
         </ul>
+      </Card>
+
+      <Card className="mt-6 p-5">
+        <SectionTitle>Your GitHub username</SectionTitle>
+        <p className="mt-1 text-sm text-muted">Puts your name on the commits and pushes you make.</p>
+        <form action={setGithubUsername} className="mt-4 flex flex-wrap gap-3">
+          <input type="hidden" name="slug" value={slug} />
+          <input
+            name="github_username"
+            aria-label="GitHub username"
+            defaultValue={members?.find((m) => m.user_id === user.id)?.profiles?.github_username ?? ""}
+            maxLength={40}
+            autoCapitalize="none"
+            spellCheck={false}
+            className={`${inputClass} !w-72`}
+          />
+          <Button tone="secondary">Save</Button>
+        </form>
       </Card>
 
       {isOwner && (

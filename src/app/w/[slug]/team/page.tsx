@@ -1,4 +1,4 @@
-import { addMember, changeRole, removeMember } from "@/app/actions/workspace";
+import { addMember, changeRole, removeMember, setTimezone } from "@/app/actions/workspace";
 import { Avatar, Badge, Button, Card, ErrorNote, Field, PageHeader, SectionTitle, Select, inputClass } from "@/components/ui";
 import { requireWorkspace } from "@/lib/auth";
 import { ROLES, displayName, label } from "@/lib/labels";
@@ -91,6 +91,25 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
               <Select name="role" defaultValue="developer" options={roleOptions} />
             </Field>
             <Button>Add</Button>
+          </form>
+        </Card>
+      )}
+
+      {isOwner && (
+        <Card className="mt-6 p-5">
+          <SectionTitle>Timezone</SectionTitle>
+          <p className="mt-1 text-sm text-muted">Decides when a day starts, so when a milestone counts as late.</p>
+          <form action={setTimezone} className="mt-4 flex flex-wrap gap-3">
+            <input type="hidden" name="slug" value={slug} />
+            <Select
+              key={workspace.timezone}
+              name="timezone"
+              aria-label="Timezone"
+              defaultValue={workspace.timezone}
+              className="w-72"
+              options={[...new Set([workspace.timezone, "UTC", ...Intl.supportedValuesOf("timeZone")])].sort().map((z) => ({ value: z, label: z.replace(/_/g, " ") }))}
+            />
+            <Button tone="secondary">Save</Button>
           </form>
         </Card>
       )}

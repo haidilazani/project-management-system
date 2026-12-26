@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { addComment, updateIssue } from "@/app/actions/issue";
 import { Avatar, Badge, Button, Card, ErrorNote, Field, Select, inputClass } from "@/components/ui";
 import { ISSUE_STATUSES, ISSUE_TYPES, PRIORITIES, displayName, formatDate, label } from "@/lib/labels";
+import { projectMilestones } from "@/lib/milestones";
 import { projectPeople, requireProject } from "@/lib/project";
-import type { Issue, IssueComment, Profile } from "@/lib/types";
+import type { Issue, IssueComment, LinkKind, Profile } from "@/lib/types";
 
 type Row = Issue & { reporter: Profile | null };
 
@@ -23,7 +24,7 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
     .maybeSingle<Row>();
   if (!issue) notFound();
 
-  const [{ data: comments }, { data: links }, people] = await Promise.all([
+  const [{ data: comments }, { data: links }, people, milestones] = await Promise.all([
     supabase
       .from("issue_comments")
       .select("id, issue_id, author_id, body, created_at, profiles(id, full_name, email, avatar_url)")
@@ -32,10 +33,11 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
       .returns<IssueComment[]>(),
     supabase
       .from("update_issue_links")
-      .select("dev_updates(id, body, update_date)")
+      .select("kind, dev_updates(id, headline, body, update_date)")
       .eq("issue_id", issue.id)
-      .returns<{ dev_updates: { id: string; body: string; update_date: string } | null }[]>(),
+      .returns<{ kind: LinkKind; dev_updates: { id: string; headline: string | null; body: string; update_date: string } | null }[]>(),
     projectPeople(ctx),
+    projectMilestones(supabase, project.id),
   ]);
 
   const hidden = (
@@ -95,7 +97,7 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
           <form action={updateIssue} className="space-y-3">
             {hidden}
             <Field label="Status">
-              <Select name="status" defaultValue={issue.status} options={ISSUE_STATUSES.map((s) => ({ value: s, label: label(s) }))} />
+              <Select key={issue.status} name="status" defaultValue={issue.status} options={ISSUE_STATUSES.map((s) => ({ value: s, label: label(s) }))} />
             </Field>
             <Field label="Priority">
               <Select name="priority" defaultValue={issue.priority} options={PRIORITIES.map((p) => ({ value: p, label: label(p) }))} />
@@ -110,20 +112,28 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
                 options={[{ value: "", label: "Unassigned" }, ...people.map((p) => ({ value: p.id, label: displayName(p) }))]}
               />
             </Field>
+            <Field label="Milestone">
+              <Select
+                key={issue.milestone_id}
+                name="milestone_id"
+                defaultValue={issue.milestone_id ?? ""}
+                options={[{ value: "", label: "No milestone" }, ...milestones.map((m) => ({ value: m.id, label: m.title }))]}
+              />
+            </Field>
             <Button className="w-full">Update</Button>
           </form>
         </Card>
 
         {links && links.length > 0 && (
           <Card className="p-4">
-            <h3 className="mb-3 font-mono text-sm font-medium">Mentioned in dev updates</h3>
+            <h3 className="mb-3 font-mono text-sm font-medium">In dev updates</h3>
             <ul className="space-y-2">
               {links.map(
                 (l) =>
                   l.dev_updates && (
                     <li key={l.dev_updates.id} className="text-sm">
-                      <div className="text-xs text-faint">{formatDate(l.dev_updates.update_date)}</div>
-                      <div className="line-clamp-2">{l.dev_updates.body}</div>
+                      <div className="text-xs text-faint">{l.kind === "finishes" ? "Finished" : "Mentioned"} {formatDate(l.dev_updates.update_date)}</div>
+                      <div className="line-clamp-2">{l.dev_updates.headline ?? l.dev_updates.body}</div>
                     </li>
                   ),
               )}

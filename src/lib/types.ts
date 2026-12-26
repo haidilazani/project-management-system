@@ -4,6 +4,8 @@ export type Health = "on_track" | "at_risk" | "blocked";
 export type Focus = "planning" | "building" | "testing" | "idle";
 export type IssueType = "bug" | "fix" | "error" | "task";
 export type IssueStatus = "open" | "in_progress" | "in_review" | "closed";
+export type MilestoneStatus = "planned" | "in_progress" | "ready_for_review" | "done";
+export type LinkKind = "mentions" | "finishes";
 export type Priority = "low" | "medium" | "high" | "urgent";
 
 export interface Profile {
@@ -17,6 +19,7 @@ export interface Workspace {
   id: string;
   name: string;
   slug: string;
+  timezone: string;
 }
 
 export interface Project {
@@ -56,6 +59,8 @@ export interface DevUpdate {
   id: string;
   project_id: string;
   author_id: string | null;
+  milestone_id: string | null;
+  headline: string | null;
   body: string;
   update_date: string;
   created_at: string;
@@ -65,6 +70,7 @@ export interface DevUpdate {
 export interface Issue {
   id: string;
   project_id: string;
+  milestone_id: string | null;
   number: number;
   title: string;
   description: string | null;
@@ -75,6 +81,42 @@ export interface Issue {
   reporter_id: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface Milestone {
+  id: string;
+  project_id: string;
+  title: string;
+  owner_id: string | null;
+  start_date: string;
+  due_date: string;
+  original_due_date: string;
+  status: MilestoneStatus;
+  completed_date: string | null;
+  owner: Profile | null;
+  issues: { status: IssueStatus }[];
+}
+
+export interface ActivityEvent {
+  id: string;
+  project_id: string;
+  kind:
+    | "update_posted"
+    | "task_closed"
+    | "task_reopened"
+    | "milestone_created"
+    | "milestone_started"
+    | "milestone_ready"
+    | "milestone_done"
+    | "milestone_reopened"
+    | "milestone_due_moved"
+    | "code_uploaded";
+  project_name: string;
+  milestone_title: string | null;
+  headline: string | null;
+  issue_number: number | null;
+  created_at: string;
+  profiles: Profile | null;
 }
 
 export interface IssueComment {

@@ -42,6 +42,17 @@ export async function addMember(formData: FormData) {
   redirect(`/w/${slug}/team`);
 }
 
+export async function setTimezone(formData: FormData) {
+  const slug = String(formData.get("slug"));
+  const { supabase, workspace } = await requireWorkspace(slug);
+  const { error } = await supabase
+    .from("workspaces")
+    .update({ timezone: String(formData.get("timezone")) })
+    .eq("id", workspace.id);
+  if (error) redirect(`/w/${slug}/team?error=${encodeURIComponent(error.message)}`);
+  revalidatePath(`/w/${slug}`, "layout");
+}
+
 export async function changeRole(formData: FormData) {
   const slug = String(formData.get("slug"));
   const { supabase } = await requireWorkspace(slug);

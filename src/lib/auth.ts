@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
+import { todayIn } from "./milestones";
 import type { Role, Workspace } from "./types";
 
 export async function requireUser() {
@@ -16,7 +17,7 @@ export async function requireWorkspace(slug: string) {
   const { supabase, user } = await requireUser();
   const { data: workspace } = await supabase
     .from("workspaces")
-    .select("id, name, slug")
+    .select("id, name, slug, timezone")
     .eq("slug", slug)
     .maybeSingle<Workspace>();
   if (!workspace) notFound();
@@ -35,6 +36,7 @@ export async function requireWorkspace(slug: string) {
     user,
     workspace,
     role,
+    today: todayIn(workspace.timezone),
     canManage: role === "owner" || role === "planner",
   };
 }

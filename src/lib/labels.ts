@@ -33,6 +33,11 @@ export const MARK: Record<string, { shade?: 1 | 2 | 3 | 4; glyph?: string; alert
   in_progress: { glyph: "[>]" },
   in_review: { glyph: "[?]" },
   closed: { glyph: "[x]", quiet: true },
+  // milestone status, plus "late", which is worked out from the date
+  planned: { shade: 1 },
+  ready_for_review: { glyph: "[?]" },
+  done: { glyph: "[x]", quiet: true },
+  late: { glyph: "[!]", alert: true },
   // priority
   low: { shade: 1, quiet: true },
   medium: { shade: 2 },
@@ -46,5 +51,5 @@ export function displayName(p?: { full_name: string | null; email: string | null
 
 export function formatDate(d: string | null | undefined): string {
   if (!d) return "";
-  return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: d.length === 10 ? "UTC" : undefined });
 }

@@ -15,12 +15,27 @@ Built with **Next.js 16** (App Router, server actions), **TypeScript**, **Tailwi
 - Dashboard: phase counts, project cards with who's planning, building and testing, and a "who's doing what" list
 - Team page: add members by email, change roles
 
-Not yet: AI assistant, billing, client view, email invites, file upload UI (the table and storage bucket exist), live updates in the UI (Realtime is enabled on the tables).
+## Milestones and live timeline
+
+- Milestones with a start date, due date and the original due date. Progress is closed tasks out of all tasks.
+- Status follows the work: planned, in progress (first update), ready for review (all tasks closed), done (an owner or planner confirms).
+- Dev updates have a headline the whole workspace sees, and can mention or finish tasks. Everything else stays with the project team, planners and owners.
+- Timeline tab, "Right now" box on the project overview, and a "What's new" feed on the dashboard. Open pages refresh by themselves through Supabase Realtime.
+- Each workspace has a timezone (Team page, Malaysia by default) that decides what "today" and "late" mean.
+
+## Code uploads
+
+- Attach files, a folder or a zip to a dev update, and say whether it's a few files or the whole project. Only the whole project can mark files as removed.
+- `node_modules`, `.git`, build folders and `.env` files are skipped in the browser. Only new or changed contents are uploaded, straight to the private `code` bucket. Uploaded code is never run.
+- Each upload makes a numbered version that can't be edited. Owners and planners can delete one. The Code tab has the latest files, each file's history and line-by-line changes.
+- Limits: 10 MB a file, 200 MB an upload, 5000 files a project.
+
+Not yet: AI assistant, billing, client view, email invites, attachments on issues and documents (the table and storage bucket exist).
 
 ## Getting started
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Run the migration.** Open the SQL editor and run `supabase/migrations/20261218000000_init.sql`. If you use the Supabase CLI, run `supabase link` and then `supabase db push`.
+2. **Run the migrations.** Open the SQL editor and run the files in `supabase/migrations/` in order. If you use the Supabase CLI, run `supabase link` and then `supabase db push`.
 3. **Set the environment.** Copy `.env.example` to `.env.local` and fill in the project URL and publishable (anon) key from Settings > API.
 4. **Auth settings.** In Authentication > URL Configuration, add `http://localhost:3000/auth/callback` as a redirect URL. For quick local testing you can turn off "Confirm email".
 5. **Run it:**
@@ -52,19 +67,17 @@ supabase/
 
 ## Data model
 
-11 tables: `workspaces`, `profiles`, `workspace_members`, `projects`, `project_members`, `documents`, `dev_updates`, `issues`, `issue_comments`, `update_issue_links`, `attachments`. Every child table carries `workspace_id`, filled in automatically by a trigger from its parent. Issue numbers count up per project. See the system design doc for the ERD.
+16 tables: `workspaces`, `profiles`, `workspace_members`, `projects`, `project_members`, `documents`, `dev_updates`, `issues`, `issue_comments`, `update_issue_links`, `attachments`, `milestones`, `activity_events` (written only by triggers), `activity_reads`, `code_versions`, `code_files`. Every child table carries `workspace_id`, filled in automatically by a trigger from its parent. Issue numbers count up per project. See the system design doc for the ERD.
 
 ## Testing the security rules
 
-With a local Postgres 15+:
+With a local Postgres 15+ installed:
 
 ```bash
-psql -f supabase/tests/local_stub.sql
-psql -f supabase/migrations/20261218000000_init.sql
-psql -f supabase/tests/rls_test.sql
+supabase/tests/run.sh
 ```
 
-The test checks that an owner sees every project, a developer sees only their own projects, and an outsider sees nothing and can't write anything.
+It starts a throwaway database, applies the migrations over version 1 data, and removes it afterwards. The test checks that an owner sees every project, a developer sees only their own projects, and an outsider sees nothing and can't write anything.
 
 ## Roadmap
 

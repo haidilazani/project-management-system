@@ -8,8 +8,10 @@ import { Shade } from "./ui";
 
 const PAGES = [
   { path: "", text: "Overview" },
+  { path: "/timeline", text: "Timeline" },
   { path: "/docs", text: "Docs" },
   { path: "/updates", text: "Dev log" },
+  { path: "/code", text: "Code" },
   { path: "/issues", text: "Issues" },
 ];
 

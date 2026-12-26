@@ -11,7 +11,7 @@ export function Crumb({ slug, projects }: { slug: string; projects: { id: string
   if (rest[0] === "team") trail = [{ text: "Dashboard", href: home }, { text: "Team" }];
   if (rest[0] === "projects") {
     const project = projects.find((p) => p.id === rest[1]);
-    const page = { docs: "Docs", updates: "Dev log", issues: "Issues" }[rest[2] ?? ""];
+    const page = { timeline: "Timeline", docs: "Docs", updates: "Dev log", code: "Code", issues: "Issues" }[rest[2] ?? ""];
     trail = [{ text: "Dashboard", href: home }];
     if (project) trail.push({ text: project.name, href: page && `${home}/projects/${project.id}` });
     else if (rest[1] === "new") trail.push({ text: "New project" });

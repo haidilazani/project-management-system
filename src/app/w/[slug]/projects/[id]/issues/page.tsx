@@ -16,6 +16,7 @@ export default async function IssuesPage({ params, searchParams }: PageProps<"/w
   const sp = (await searchParams) as Record<string, string | undefined>;
   const status = sp.status ?? "active";
   const mine = sp.mine === "1";
+  const milestone = /^[0-9a-f-]{36}$/i.test(sp.milestone ?? "") ? sp.milestone! : "";
   const { supabase, project, base, user } = await requireProject(slug, id);
 
   let query = supabase
@@ -26,7 +27,13 @@ export default async function IssuesPage({ params, searchParams }: PageProps<"/w
   if (status === "active") query = query.neq("status", "closed");
   else if (status !== "all") query = query.eq("status", status);
   if (mine) query = query.eq("assignee_id", user.id);
-  const { data } = await query.returns<Row[]>();
+  if (milestone) query = query.eq("milestone_id", milestone);
+  const [{ data }, { data: filtered }] = await Promise.all([
+    query.returns<Row[]>(),
+    milestone
+      ? supabase.from("milestones").select("title").eq("id", milestone).maybeSingle<{ title: string }>()
+      : Promise.resolve({ data: null }),
+  ]);
   const issues = (data ?? []).sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
 
   const filters = [
@@ -35,8 +42,9 @@ export default async function IssuesPage({ params, searchParams }: PageProps<"/w
     { key: "all", text: "All" },
   ];
   const href = (next: Record<string, string>) => {
-    const q = new URLSearchParams({ status, ...(mine ? { mine: "1" } : {}), ...next });
+    const q = new URLSearchParams({ status, ...(mine ? { mine: "1" } : {}), ...(milestone ? { milestone } : {}), ...next });
     if (q.get("mine") === "0") q.delete("mine");
+    if (!q.get("milestone")) q.delete("milestone");
     return `${base}/issues?${q}`;
   };
 
@@ -58,7 +66,12 @@ export default async function IssuesPage({ params, searchParams }: PageProps<"/w
         >
           Assigned to me
         </Link>
-        <LinkButton href={`${base}/issues/new`} className="sm:ml-auto">
+        {filtered && (
+          <Link href={href({ milestone: "" })} className={filterClass(true)} aria-label={`Stop filtering by ${filtered.title}`}>
+            {filtered.title} x
+          </Link>
+        )}
+        <LinkButton href={`${base}/issues/new${milestone ? `?milestone=${milestone}` : ""}`} className="sm:ml-auto">
           New issue
         </LinkButton>
       </div>

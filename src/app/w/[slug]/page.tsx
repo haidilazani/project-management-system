@@ -1,19 +1,23 @@
 import Link from "next/link";
+import { ActivityFeed } from "@/components/activity-feed";
 import { IssueFlowChart } from "@/components/issue-flow-chart";
+import { LiveRefresh } from "@/components/live-refresh";
+import { MarkSeen } from "@/components/mark-seen";
 import { Avatar, Badge, Card, EmptyState, LinkButton, PageHeader, PhaseTrack, Print, SectionTitle, Shade } from "@/components/ui";
 import { requireWorkspace } from "@/lib/auth";
 import { flowStart, issueFlow } from "@/lib/issue-flow";
 import { PHASES, displayName, formatDate, label } from "@/lib/labels";
-import type { Focus, Issue, Phase, Profile, Project, ProjectMember } from "@/lib/types";
+import type { ActivityEvent, Focus, Issue, Phase, Profile, Project, ProjectMember } from "@/lib/types";
 
 const FLOW_WEEKS = 12;
+const VISIT_GAP = 30 * 60 * 1000; // same as mark_activity_seen
 
 export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) {
   const { slug } = await params;
   const { supabase, user, workspace, canManage } = await requireWorkspace(slug);
   const since = flowStart(FLOW_WEEKS);
 
-  const [{ data: projects }, { data: members }, { data: openIssues }, { data: updates }, { data: recent }, { data: me }] = await Promise.all([
+  const [{ data: projects }, { data: members }, { data: openIssues }, { data: updates }, { data: recent }, { data: me }, { data: events }, { data: visit }] = await Promise.all([
     supabase
       .from("projects")
       .select("*")
@@ -45,9 +49,24 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
       .or(`created_at.gte.${since.toISOString()},closed_at.gte.${since.toISOString()}`)
       .returns<{ created_at: string; closed_at: string | null }[]>(),
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle<{ full_name: string | null }>(),
+    supabase
+      .from("activity_events")
+      .select("*, profiles(id, full_name, email, avatar_url)")
+      .eq("workspace_id", workspace.id)
+      .order("created_at", { ascending: false })
+      .limit(12)
+      .returns<ActivityEvent[]>(),
+    supabase
+      .from("activity_reads")
+      .select("previous_seen_at, last_seen_at")
+      .eq("workspace_id", workspace.id)
+      .maybeSingle<{ previous_seen_at: string; last_seen_at: string }>(),
   ]);
 
   const list = projects ?? [];
+  // This render happens before the visit is recorded, so after a break the last visit is still last_seen_at.
+  const away = !!visit && new Date().getTime() - Date.parse(visit.last_seen_at) > VISIT_GAP;
+  const newSince = away ? visit.last_seen_at : visit?.previous_seen_at;
   const lastUpdate = new Map<string, string>();
   for (const u of updates ?? []) if (!lastUpdate.has(u.project_id)) lastUpdate.set(u.project_id, u.update_date);
 
@@ -70,6 +89,8 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
 
   return (
     <div>
+      <LiveRefresh workspaceId={workspace.id} />
+      <MarkSeen workspaceId={workspace.id} latest={events?.[0]?.id} />
       <PageHeader
         title={me?.full_name ? `Welcome back ${me.full_name}` : "Welcome back"}
         actions={canManage && <LinkButton href={`/w/${slug}/projects/new`}>New project</LinkButton>}
@@ -80,6 +101,21 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
         <Stat label="Open issues" value={openIssues?.length ?? 0} print="sphere" />
         <Stat label="High or urgent" value={pressing} print="alert" alert={pressing > 0} className="sm:max-xl:col-span-2" />
       </div>
+
+      <Card className="mb-4 overflow-hidden">
+        <SectionTitle className="border-b border-line px-4 py-3">What&apos;s new</SectionTitle>
+        {events?.length ? (
+          <ActivityFeed
+            events={events}
+            timezone={workspace.timezone}
+            href={(id) => (projectById.has(id) ? `/w/${slug}/projects/${id}` : null)}
+            showProject
+            newSince={newSince}
+          />
+        ) : (
+          <p className="px-4 py-6 text-sm text-muted">Nothing yet. Updates from every project show up here.</p>
+        )}
+      </Card>
 
       <Card className="mb-4 p-5">
         <SectionTitle className="mb-3">Issues over the last {FLOW_WEEKS} weeks</SectionTitle>

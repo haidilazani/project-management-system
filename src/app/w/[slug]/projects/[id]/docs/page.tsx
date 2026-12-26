@@ -22,22 +22,22 @@ export default async function DocsPage({ params, searchParams }: PageProps<"/w/[
       <form action={createDocument} className="flex gap-2">
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="project_id" value={project.id} />
-        <input name="title" placeholder="New document title" className={`${inputClass} max-w-sm`} />
+        <input name="title" placeholder="New document title" aria-label="New document title" className={`${inputClass} max-w-sm`} />
         <Button>Add document</Button>
       </form>
       {docs?.length ? (
-        <Card>
-          <ul className="divide-y divide-zinc-100">
+        <Card className="overflow-hidden">
+          <ul className="divide-y divide-line">
             {docs.map((d) => {
               const text = (d.content?.text ?? "").replace(/<!--[\s\S]*?-->/g, "").trim();
               return (
                 <li key={d.id}>
-                  <Link href={`${base}/docs/${d.id}`} className="flex items-center gap-4 px-4 py-3 hover:bg-zinc-50">
+                  <Link href={`${base}/docs/${d.id}`} className="flex items-center gap-4 px-4 py-3 -outline-offset-2 transition-colors hover:bg-well">
                     <div className="min-w-0 flex-1">
                       <div className="font-medium">{d.title}</div>
-                      <div className="truncate text-sm text-zinc-500">{text || "Empty: click to start writing"}</div>
+                      <div className="truncate text-sm text-muted">{text || "Empty: click to start writing"}</div>
                     </div>
-                    <span className="text-xs text-zinc-400">Edited {formatDate(d.updated_at)}</span>
+                    <span className="hidden text-xs text-faint sm:block">Edited {formatDate(d.updated_at)}</span>
                   </Link>
                 </li>
               );

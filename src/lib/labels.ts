@@ -13,37 +13,31 @@ export function label(value: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-export const TONE: Record<string, string> = {
-  // phase
-  planning: "bg-violet-100 text-violet-800",
-  building: "bg-blue-100 text-blue-800",
-  testing: "bg-amber-100 text-amber-800",
-  live: "bg-emerald-100 text-emerald-800",
+/**
+ * How each value is drawn. `shade` is a halftone swatch for things that come in degrees (1 light to 4 solid),
+ * `glyph` is a character for everything else. `alert` is the only thing that brings colour into the UI.
+ */
+export const MARK: Record<string, { shade?: 1 | 2 | 3 | 4; glyph?: string; alert?: boolean; quiet?: boolean }> = {
+  // phase and focus
+  planning: { shade: 1 },
+  building: { shade: 2 },
+  testing: { shade: 3 },
+  live: { shade: 4 },
+  idle: { glyph: "[ ]", quiet: true },
   // health
-  on_track: "bg-emerald-100 text-emerald-800",
-  at_risk: "bg-amber-100 text-amber-800",
-  blocked: "bg-red-100 text-red-800",
-  // focus
-  idle: "bg-zinc-100 text-zinc-600",
+  on_track: { glyph: "[=]" },
+  at_risk: { glyph: "[!]" },
+  blocked: { glyph: "[x]", alert: true },
   // issue status
-  open: "bg-sky-100 text-sky-800",
-  in_progress: "bg-blue-100 text-blue-800",
-  in_review: "bg-violet-100 text-violet-800",
-  closed: "bg-zinc-100 text-zinc-600",
+  open: { glyph: "[ ]" },
+  in_progress: { glyph: "[>]" },
+  in_review: { glyph: "[?]" },
+  closed: { glyph: "[x]", quiet: true },
   // priority
-  low: "bg-zinc-100 text-zinc-600",
-  medium: "bg-sky-100 text-sky-800",
-  high: "bg-amber-100 text-amber-800",
-  urgent: "bg-red-100 text-red-800",
-  // type
-  bug: "bg-red-50 text-red-700",
-  fix: "bg-emerald-50 text-emerald-700",
-  error: "bg-orange-50 text-orange-700",
-  task: "bg-zinc-100 text-zinc-700",
-  // role
-  owner: "bg-zinc-900 text-white",
-  planner: "bg-violet-100 text-violet-800",
-  developer: "bg-blue-100 text-blue-800",
+  low: { shade: 1, quiet: true },
+  medium: { shade: 2 },
+  high: { shade: 3, alert: true },
+  urgent: { shade: 4, alert: true },
 };
 
 export function displayName(p?: { full_name: string | null; email: string | null } | null): string {

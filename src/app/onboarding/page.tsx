@@ -1,6 +1,7 @@
 import { createWorkspace } from "@/app/actions/workspace";
 import { signOut } from "@/app/actions/auth";
-import { Button, Card, ErrorNote, Field, inputClass } from "@/components/ui";
+import { EntryShell } from "@/components/entry-shell";
+import { Button, ErrorNote, Field, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 
 export default async function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
@@ -8,10 +9,9 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   const { error } = (await searchParams) as Record<string, string | undefined>;
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <Card className="w-full max-w-md p-6">
-        <h1 className="text-xl font-semibold">Set up your workspace</h1>
-        <p className="mt-1 text-sm text-zinc-500">
+    <EntryShell>
+        <h1 className="font-mono text-lg font-medium">Set up your workspace</h1>
+        <p className="mt-1 text-sm text-muted">
           A workspace holds your company&apos;s projects and team. You can invite people after this.
         </p>
         <form action={createWorkspace} className="mt-6 space-y-4">
@@ -24,10 +24,9 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
           </Field>
           <Button className="w-full">Create workspace</Button>
         </form>
-        <form action={signOut} className="mt-4 text-center">
-          <button className="text-sm text-zinc-500 underline">Sign out</button>
+        <form action={signOut} className="mt-6">
+          <button className="text-sm text-muted underline">Sign out</button>
         </form>
-      </Card>
-    </main>
+    </EntryShell>
   );
 }

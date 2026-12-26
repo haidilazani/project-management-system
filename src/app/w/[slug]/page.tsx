@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Avatar, Badge, Card, EmptyState, LinkButton, PageHeader } from "@/components/ui";
+import { Avatar, Badge, Card, EmptyState, LinkButton, PageHeader, PhaseTrack, SectionTitle } from "@/components/ui";
 import { requireWorkspace } from "@/lib/auth";
 import { FOCUSES, PHASES, displayName, formatDate, label } from "@/lib/labels";
-import type { Focus, Issue, Profile, Project, ProjectMember } from "@/lib/types";
+import type { Focus, Issue, Phase, Profile, Project, ProjectMember } from "@/lib/types";
 
 export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) {
   const { slug } = await params;
@@ -39,6 +39,10 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
   const lastUpdate = new Map<string, string>();
   for (const u of updates ?? []) if (!lastUpdate.has(u.project_id)) lastUpdate.set(u.project_id, u.update_date);
 
+  const phaseCount = (phase: Phase) => list.filter((p) => p.phase === phase).length;
+  const tallest = Math.max(1, ...PHASES.map(phaseCount));
+  const pressing = (openIssues ?? []).filter((i) => i.priority === "urgent" || i.priority === "high").length;
+
   // Who is doing what, across all projects
   const people = new Map<string, { profile: Profile | null; work: { focus: Focus; project: Project }[]; openIssues: number }>();
   const projectById = new Map(list.map((p) => [p.id, p]));
@@ -61,16 +65,29 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
         actions={canManage && <LinkButton href={`/w/${slug}/projects/new`}>New project</LinkButton>}
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-5">
-        {PHASES.map((phase) => (
-          <Card key={phase} className="p-4">
-            <div className="text-xs text-zinc-500">{label(phase)}</div>
-            <div className="mt-1 text-2xl font-semibold">{list.filter((p) => p.phase === phase).length}</div>
-          </Card>
-        ))}
-        <Card className="p-4">
-          <div className="text-xs text-zinc-500">Open issues</div>
-          <div className="mt-1 text-2xl font-semibold">{openIssues?.length ?? 0}</div>
+      <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_15rem]">
+        <Card className="grid grid-cols-2 overflow-hidden sm:grid-cols-4">
+          {PHASES.map((phase) => {
+            const count = phaseCount(phase);
+            return (
+              <div key={phase} className="relative isolate h-40 p-4">
+                <div className="font-mono text-xs text-muted">{label(phase)}</div>
+                <div className="mt-1 font-dot text-5xl leading-none font-black">{count}</div>
+                <div
+                  aria-hidden
+                  className="halftone-bar absolute inset-x-4 bottom-0 -z-10 opacity-55"
+                  style={{ height: `${(count / tallest) * 55}%` }}
+                />
+              </div>
+            );
+          })}
+        </Card>
+        <Card className="flex flex-col justify-between gap-4 p-4">
+          <div>
+            <div className="font-mono text-xs text-muted">Open issues</div>
+            <div className="mt-1 font-dot text-5xl leading-none font-black">{openIssues?.length ?? 0}</div>
+          </div>
+          <div className={`text-xs ${pressing ? "font-medium text-signal" : "text-muted"}`}>{pressing} high or urgent</div>
         </Card>
       </div>
 
@@ -85,33 +102,33 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
           )}
         </EmptyState>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.map((p) => {
             const team = (members ?? []).filter((m) => m.project_id === p.id);
             const issues = (openIssues ?? []).filter((i) => i.project_id === p.id);
             const urgent = issues.filter((i) => i.priority === "urgent" || i.priority === "high").length;
             return (
-              <Link key={p.id} href={`/w/${slug}/projects/${p.id}`}>
-                <Card className="h-full p-4 transition hover:border-zinc-400">
+              <Link key={p.id} href={`/w/${slug}/projects/${p.id}`} className="rounded-panel">
+                <Card className="flex h-full flex-col p-5 transition-colors hover:border-edge">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="truncate font-semibold">{p.name}</div>
-                      <div className="truncate text-sm text-zinc-500">{p.client_name ?? "No client set"}</div>
+                      <div className="truncate font-medium">{p.name}</div>
+                      <div className="truncate text-sm text-muted">{p.client_name ?? "No client set"}</div>
                     </div>
                     <Badge value={p.health} />
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Badge value={p.phase} />
-                    {p.target_date && <span className="text-xs text-zinc-500">Due {formatDate(p.target_date)}</span>}
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                    <PhaseTrack phase={p.phase} />
+                    {p.target_date && <span className="text-xs text-muted">Due {formatDate(p.target_date)}</span>}
                   </div>
-                  <div className="mt-4 space-y-1.5 text-sm">
+                  <div className="mt-4 mb-5 space-y-1.5 text-sm">
                     {FOCUSES.filter((f) => f !== "idle").map((f) => {
                       const who = team.filter((m) => m.focus === f);
                       if (!who.length) return null;
                       return (
                         <div key={f} className="flex items-center gap-2">
-                          <span className="w-16 text-xs text-zinc-500">{label(f)}</span>
-                          <div className="flex -space-x-1">
+                          <span className="w-16 text-xs text-muted">{label(f)}</span>
+                          <div className="flex gap-1">
                             {who.map((m) => (
                               <Avatar key={m.id} size="sm" name={displayName(m.profiles)} />
                             ))}
@@ -120,10 +137,10 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
                       );
                     })}
                   </div>
-                  <div className="mt-4 flex justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-500">
+                  <div className="mt-auto flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line pt-3 text-xs text-muted">
                     <span>
                       {issues.length} open issue{issues.length === 1 ? "" : "s"}
-                      {urgent > 0 && <span className="text-red-600"> · {urgent} high or urgent</span>}
+                      {urgent > 0 && <span className="font-medium text-signal">, {urgent} high or urgent</span>}
                     </span>
                     <span>{lastUpdate.has(p.id) ? `Updated ${formatDate(lastUpdate.get(p.id))}` : "No updates yet"}</span>
                   </div>
@@ -136,22 +153,23 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
 
       {people.size > 0 && (
         <section className="mt-10">
-          <h2 className="mb-3 text-lg font-semibold">Who&apos;s doing what</h2>
           <Card>
-            <ul className="divide-y divide-zinc-100">
+            <SectionTitle className="border-b border-line px-4 py-3">Who&apos;s doing what</SectionTitle>
+            <ul className="divide-y divide-line">
               {[...people.entries()].map(([id, person]) => (
                 <li key={id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <Avatar name={displayName(person.profile)} />
                   <span className="w-40 truncate font-medium">{displayName(person.profile)}</span>
-                  <div className="flex flex-1 flex-wrap gap-2">
-                    {person.work.length === 0 && <span className="text-sm text-zinc-400">Not active on a project</span>}
+                  <div className="flex flex-1 flex-wrap gap-x-5 gap-y-1">
+                    {person.work.length === 0 && <span className="text-sm text-faint">Not active on a project</span>}
                     {person.work.map((w) => (
-                      <span key={w.project.id} className="text-sm">
-                        <Badge value={w.focus} /> <span className="text-zinc-700">{w.project.name}</span>
+                      <span key={w.project.id} className="inline-flex items-center gap-2 text-sm">
+                        <Badge value={w.focus} />
+                        <span className="text-muted">{w.project.name}</span>
                       </span>
                     ))}
                   </div>
-                  <span className="text-xs text-zinc-500">{person.openIssues} open issues assigned</span>
+                  <span className="w-full text-xs text-muted sm:w-auto">{person.openIssues} open issues assigned</span>
                 </li>
               ))}
             </ul>

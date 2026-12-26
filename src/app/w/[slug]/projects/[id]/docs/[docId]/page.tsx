@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteDocument, saveDocument } from "@/app/actions/project";
 import { ConfirmButton } from "@/components/confirm-button";
-import { Button, ErrorNote, inputClass } from "@/components/ui";
+import { Button, Card, ErrorNote, inputClass } from "@/components/ui";
 import { formatDate } from "@/lib/labels";
 import { requireProject } from "@/lib/project";
 import type { DocumentRow } from "@/lib/types";
@@ -21,29 +21,32 @@ export default async function DocPage({ params, searchParams }: PageProps<"/w/[s
 
   return (
     <div className="space-y-3">
-      <Link href={`${base}/docs`} className="text-sm text-zinc-500 hover:text-zinc-900">
-        ← All documents
+      <Link href={`${base}/docs`} className="block w-fit font-mono text-sm text-muted hover:text-ink">
+        &lt; All documents
       </Link>
       <ErrorNote message={error} />
-      <form action={saveDocument} className="space-y-3">
-        <input type="hidden" name="slug" value={slug} />
-        <input type="hidden" name="project_id" value={project.id} />
-        <input type="hidden" name="doc_id" value={doc.id} />
-        <input name="title" defaultValue={doc.title} className={`${inputClass} text-lg font-semibold`} />
-        <textarea
-          name="text"
-          defaultValue={doc.content?.text ?? ""}
-          rows={24}
-          className={`${inputClass} font-mono leading-relaxed`}
-          placeholder="Write in Markdown…"
-        />
-        <div className="flex items-center gap-3">
-          <Button>Save</Button>
-          <span className="text-xs text-zinc-500">
-            {saved ? "Saved." : `Last edited ${formatDate(doc.updated_at)}`} Lines inside {"<!-- -->"} are writing prompts.
-          </span>
-        </div>
-      </form>
+      <Card className="p-4 sm:p-5">
+        <form action={saveDocument} className="space-y-3">
+          <input type="hidden" name="slug" value={slug} />
+          <input type="hidden" name="project_id" value={project.id} />
+          <input type="hidden" name="doc_id" value={doc.id} />
+          <input name="title" aria-label="Title" defaultValue={doc.title} className={`${inputClass} !text-lg font-medium`} />
+          <textarea
+            name="text"
+            aria-label="Document text"
+            defaultValue={doc.content?.text ?? ""}
+            rows={24}
+            className={`${inputClass} font-mono leading-relaxed`}
+            placeholder="Write in Markdown…"
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Button>Save</Button>
+            <span className="text-xs text-muted">
+              {saved ? "Saved." : `Last edited ${formatDate(doc.updated_at)}`} Lines inside {"<!-- -->"} are writing prompts.
+            </span>
+          </div>
+        </form>
+      </Card>
       <form action={deleteDocument}>
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="project_id" value={project.id} />

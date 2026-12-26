@@ -7,7 +7,7 @@ import {
   updateProject,
 } from "@/app/actions/project";
 import { ConfirmButton } from "@/components/confirm-button";
-import { Avatar, Badge, Button, Card, ErrorNote, Field, Select, inputClass } from "@/components/ui";
+import { Avatar, Badge, Button, Card, ErrorNote, Field, SectionTitle, Select, inputClass } from "@/components/ui";
 import { FOCUSES, HEALTHS, PHASES, displayName, formatDate, label } from "@/lib/labels";
 import { requireProject } from "@/lib/project";
 import type { DevUpdate, Issue, Profile, ProjectMember } from "@/lib/types";
@@ -54,62 +54,64 @@ export default async function ProjectOverview({ params, searchParams }: PageProp
   const focusOptions = FOCUSES.map((f) => ({ value: f, label: label(f) }));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-6">
         <ErrorNote message={error} />
-        <Card>
-          <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3">
-            <h2 className="font-semibold">Latest dev updates</h2>
-            <Link href={`${base}/updates`} className="text-sm text-zinc-500 hover:text-zinc-900">
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <SectionTitle>Latest dev updates</SectionTitle>
+            <Link href={`${base}/updates`} className="text-sm text-muted hover:text-ink">
               View all
             </Link>
           </div>
           {updates?.length ? (
-            <ul className="divide-y divide-zinc-100">
+            <ul className="divide-y divide-line">
               {updates.map((u) => (
                 <li key={u.id} className="px-4 py-3">
-                  <div className="mb-1 flex items-center gap-2 text-xs text-zinc-500">
+                  <div className="mb-1 flex items-center gap-2 text-xs text-muted">
                     <Avatar size="sm" name={displayName(u.profiles)} />
-                    {displayName(u.profiles)} · {formatDate(u.update_date)}
+                    {displayName(u.profiles)}, {formatDate(u.update_date)}
                   </div>
                   <p className="line-clamp-3 whitespace-pre-wrap text-sm">{u.body}</p>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="px-4 py-6 text-sm text-zinc-500">No updates yet.</p>
+            <p className="px-4 py-6 text-sm text-muted">No updates yet.</p>
           )}
         </Card>
 
-        <Card>
-          <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3">
-            <h2 className="font-semibold">Open issues ({issues?.length ?? 0})</h2>
-            <Link href={`${base}/issues/new`} className="text-sm text-zinc-500 hover:text-zinc-900">
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <SectionTitle>Open issues ({issues?.length ?? 0})</SectionTitle>
+            <Link href={`${base}/issues/new`} className="text-sm text-muted hover:text-ink">
               Report an issue
             </Link>
           </div>
           {issues?.length ? (
-            <ul className="divide-y divide-zinc-100">
+            <ul className="divide-y divide-line">
               {issues.slice(0, 8).map((i) => (
                 <li key={i.id}>
-                  <Link href={`${base}/issues/${i.number}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-zinc-50">
-                    <span className="w-10 text-xs text-zinc-400">#{i.number}</span>
-                    <span className="flex-1 truncate text-sm">{i.title}</span>
-                    <Badge value={i.type} />
-                    <Badge value={i.priority} />
+                  <Link href={`${base}/issues/${i.number}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 -outline-offset-2 transition-colors hover:bg-well">
+                    <span className="w-8 font-mono text-xs text-faint">#{i.number}</span>
+                    <span className="min-w-40 flex-1 truncate text-sm">{i.title}</span>
+                    <span className="flex gap-4">
+                      <Badge value={i.type} />
+                      <Badge value={i.priority} />
+                    </span>
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="px-4 py-6 text-sm text-zinc-500">No open issues.</p>
+            <p className="px-4 py-6 text-sm text-muted">No open issues.</p>
           )}
         </Card>
       </div>
 
       <div className="space-y-6">
         <Card className="p-4">
-          <h2 className="mb-3 font-semibold">Team</h2>
+          <SectionTitle className="mb-4">Team</SectionTitle>
           <ul className="space-y-3">
             {(members ?? []).map((m) => (
               <li key={m.id} className="flex items-center gap-2">
@@ -119,18 +121,19 @@ export default async function ProjectOverview({ params, searchParams }: PageProp
                   <form action={setFocus} className="flex items-center gap-1">
                     <input type="hidden" name="slug" value={slug} />
                     <input type="hidden" name="member_id" value={m.id} />
-                    <Select name="focus" defaultValue={m.focus} options={focusOptions} className="!w-28 !py-1 text-xs" />
-                    <button className="text-xs text-zinc-500 hover:text-zinc-900">Set</button>
+                    <Select name="focus" defaultValue={m.focus} options={focusOptions} compact className="w-28" aria-label={`Focus for ${displayName(m.profiles)}`} />
+                    <button className="text-xs text-muted hover:text-ink">Set</button>
                   </form>
                 ) : (
                   <Badge value={m.focus} />
                 )}
+                {canManage && m.user_id === user.id && <span className="w-4" />}
                 {canManage && m.user_id !== user.id && (
                   <form action={removeProjectMember}>
                     <input type="hidden" name="slug" value={slug} />
                     <input type="hidden" name="member_id" value={m.id} />
-                    <button className="text-xs text-red-600" title="Remove from project">
-                      ✕
+                    <button className="w-4 font-mono text-xs text-signal" title="Remove from project" aria-label={`Remove ${displayName(m.profiles)} from project`}>
+                      x
                     </button>
                   </form>
                 )}
@@ -138,13 +141,15 @@ export default async function ProjectOverview({ params, searchParams }: PageProp
             ))}
           </ul>
           {canManage && addable.length > 0 && (
-            <form action={addProjectMember} className="mt-4 flex gap-2 border-t border-zinc-100 pt-4">
+            <form action={addProjectMember} className="mt-4 flex gap-2 border-t border-line pt-4">
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="project_id" value={project.id} />
               <Select
                 name="user_id"
                 options={addable.map((m) => ({ value: m.user_id, label: displayName(m.profiles) }))}
-                className="!py-1 text-sm"
+                compact
+                className="min-w-0 flex-1"
+                aria-label="Person to add"
               />
               <Button tone="secondary" className="!py-1">
                 Add
@@ -155,7 +160,7 @@ export default async function ProjectOverview({ params, searchParams }: PageProp
 
         {canManage && (
           <Card className="p-4">
-            <h2 className="mb-3 font-semibold">Project settings</h2>
+            <SectionTitle className="mb-4">Project settings</SectionTitle>
             <form action={updateProject} className="space-y-3">
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="project_id" value={project.id} />

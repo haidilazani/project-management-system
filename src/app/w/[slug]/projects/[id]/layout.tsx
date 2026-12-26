@@ -8,7 +8,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
   const { project, base } = await requireProject(slug, id);
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <div className="mb-6">
         <PageTitle>{project.name}</PageTitle>
         <p className="mt-2 text-sm text-muted">

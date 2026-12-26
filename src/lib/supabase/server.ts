@@ -1,8 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 export async function createClient() {
   const cookieStore = await cookies();
+  // Supabase auth reads Date.now() to check session expiry, which isn't allowed while
+  // prerendering. cookies() can resolve during runtime prefetches, so it isn't enough.
+  await io();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

@@ -22,6 +22,11 @@ export function Badge({ value, text }: { value: string; text?: string }) {
   );
 }
 
+/** One phase as its halftone swatch. */
+export function Shade({ phase, className = "" }: { phase: Phase; className?: string }) {
+  return <span aria-hidden className={`${SHADES[(PHASES.indexOf(phase) + 1) as 1 | 2 | 3 | 4]} ${className}`} />;
+}
+
 /** The four phases as a halftone ramp, printed up to the current one. */
 export function PhaseTrack({ phase }: { phase: Phase }) {
   const current = PHASES.indexOf(phase);
@@ -77,6 +82,18 @@ export function LinkButton({
   ...props
 }: ComponentProps<typeof Link> & { tone?: keyof typeof buttonTones }) {
   return <Link className={`${buttonBase} ${buttonTones[tone]} ${className}`} {...props} />;
+}
+
+const PRINTS = {
+  sheets: "print-[url(/print-sheets.svg)]",
+  sphere: "print-[url(/print-sphere.svg)]",
+  alert: "print-[url(/print-alert.svg)]",
+  folder: "print-[url(/print-folder.svg)]",
+};
+
+/** A small halftone picture. Decorative; size and colour come from `className`. */
+export function Print({ name, className = "" }: { name: keyof typeof PRINTS; className?: string }) {
+  return <span aria-hidden className={`block ${PRINTS[name]} ${className}`} />;
 }
 
 export const inputClass =

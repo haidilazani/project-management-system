@@ -28,7 +28,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
   const roleOptions = ROLES.map((r) => ({ value: r, label: label(r) }));
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="max-w-4xl">
       <PageHeader title="Team" subtitle={`${members?.length ?? 0} members in ${workspace.name}`} />
       <ErrorNote message={error} />
 

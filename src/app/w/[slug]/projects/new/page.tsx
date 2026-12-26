@@ -11,7 +11,7 @@ export default async function NewProjectPage({ params, searchParams }: PageProps
   if (!canManage) notFound();
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader title="New project" subtitle="Pick a template to start with ready-made documents." />
       <form action={createProject} className="space-y-6">
         <input type="hidden" name="slug" value={slug} />

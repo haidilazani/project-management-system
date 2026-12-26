@@ -26,7 +26,12 @@ export async function linkRepo(formData: FormData) {
   const picked = repos.find((r) => String(r.repo_id) === s(formData, "repo_id"));
   if (!picked) return fail("Pick a repo you have access to.");
   const branch = s(formData, "main_branch") || picked.main_branch;
-  if (!(await branchExists(picked, branch).catch(() => false))) return fail(`${picked.full_name} has no branch called ${branch}.`);
+  const found = await branchExists(picked, branch).catch((e: Error) => {
+    console.error("Could not read a repo while linking it:", e.message);
+    return null;
+  });
+  if (found === null) return fail("The app couldn't read this repo with its own key. Check GITHUB_APP_PRIVATE_KEY and GITHUB_APP_CLIENT_ID, then deploy again.");
+  if (!found) return fail(`${picked.full_name} has no branch called ${branch}.`);
 
   const { error } = await createAdminClient()
     .from("project_repos")

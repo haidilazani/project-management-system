@@ -54,8 +54,8 @@ function appToken(): string {
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const now = Math.floor(Date.now() / 1000);
   const unsigned = `${part({ alg: "RS256", typ: "JWT" })}.${part({ iat: now - 60, exp: now + 540, iss: env("GITHUB_APP_CLIENT_ID") })}`;
-  // Hosts often store the key on one line with \n written out.
-  const key = env("GITHUB_APP_PRIVATE_KEY").replace(/\\n/g, "\n");
+  // Hosts often store the key on one line with \n written out, and quotes may be pasted along with it.
+  const key = env("GITHUB_APP_PRIVATE_KEY").trim().replace(/^["']|["']$/g, "").replace(/\\n/g, "\n");
   return `${unsigned}.${createSign("RSA-SHA256").update(unsigned).sign(key, "base64url")}`;
 }
 

@@ -1,38 +1,64 @@
-# Project Management System (working name)
+<div align="center">
 
-A multi-tenant project management app for software houses and agencies. Each company gets a workspace with its projects, documentation, dev log, issues, and a dashboard showing who is planning or building what.
+# Project Management System
 
-Built with **Next.js 16** (App Router, server actions), **TypeScript**, **Tailwind CSS 4** and **Supabase** (Postgres, Auth, Storage, Realtime). Data separation between companies is enforced by Postgres row-level security.
+**One workspace for a software agency: projects, documents, dev log, issues, and who is working on what.**
 
-## What's in version 1
+<p>
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js%2016-000000?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind%20CSS%204-0EA5E9?style=flat-square&logo=tailwindcss&logoColor=white">
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-1F9D6B?style=flat-square&logo=supabase&logoColor=white">
+</p>
 
-- Email and password sign-up, sign-in, and a workspace setup step
-- Roles: owner, planner, developer
-- Projects created from templates (HR, website, POS, booking, mobile app, e-commerce, CRM, inventory, LMS, custom API, blank), each seeding starter documents
-- Project phase (planning, building, testing, live) and health (on track, at risk, blocked)
-- Project team, with each member's focus (planning, building, testing, idle)
-- Documents (Markdown), dev log with links to issues, issues with comments, filters and per-project numbers
-- Dashboard: phase counts, project cards with who's planning, building and testing, and a "who's doing what" list
-- Team page: add members by email, change roles
+<img src="docs/screenshots/dashboard.jpg" alt="Dashboard with project counts by phase, open issues, and a card for each project" width="900">
 
-Not yet: AI assistant, billing, client view, email invites, file upload UI (the table and storage bucket exist), live updates in the UI (Realtime is enabled on the tables).
+</div>
+
+> The screenshots use made-up sample data.
+
+## Why it is interesting
+
+- **Companies are kept apart by the database.** Every table is covered by Postgres row-level security, so a missed check in the app code does not expose another company's data.
+- **Clients cannot spoof ownership.** Each child row takes its `workspace_id` from its parent through a trigger, never from the request.
+- **Security rules have a test.** It signs in as an owner, a developer and an outsider, and checks what each one can see and write.
+
+## Features
+
+| Area | What you can do |
+|---|---|
+| **Workspaces** | Sign up, create a company workspace, add teammates by email, set roles (owner, planner, developer) |
+| **Projects** | Start from one of 11 templates such as HR, POS, booking or CRM, each with starter documents |
+| **Status** | Track phase (planning, building, testing, live) and health (on track, at risk, blocked) |
+| **Issues** | Numbered per project, with type, priority, status, assignee, comments and filters |
+| **Docs and dev log** | Write Markdown documents and daily updates, and link updates to issues |
+| **Dashboard** | See counts by phase, open issues, and who is planning, building or testing each project |
+
+<div align="center">
+<img src="docs/screenshots/issues.jpg" alt="Issue list for one project, with priority, status and assignee" width="820">
+</div>
 
 ## Getting started
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Run the migration.** Open the SQL editor and run `supabase/migrations/20261218000000_init.sql`. If you use the Supabase CLI, run `supabase link` and then `supabase db push`.
-3. **Set the environment.** Copy `.env.example` to `.env.local` and fill in the project URL and publishable (anon) key from Settings > API.
-4. **Auth settings.** In Authentication > URL Configuration, add `http://localhost:3000/auth/callback` as a redirect URL. For quick local testing you can turn off "Confirm email".
+2. **Run the migration.** Paste `supabase/migrations/20261218000000_init.sql` into the SQL editor, or use `supabase link` and `supabase db push`.
+3. **Add your settings.** Create `.env.local` with the values from Settings > API:
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   ```
+4. **Allow the redirect.** In Authentication > URL Configuration, add `http://localhost:3000/auth/callback`. For quick local testing you can turn off "Confirm email".
 5. **Run it:**
    ```bash
    npm install
    npm run dev
    ```
-   Open http://localhost:3000, create an account, then create your workspace.
 
-To add teammates, have them sign up first, then add them by email on the Team page.
+Open http://localhost:3000, create an account, then create your workspace. Teammates need to sign up before you can add them on the Team page.
 
-## Project structure
+<details>
+<summary><b>Project structure</b></summary>
 
 ```
 src/
@@ -50,9 +76,14 @@ supabase/
   tests/              RLS smoke test for plain Postgres
 ```
 
-## Data model
+</details>
 
-11 tables: `workspaces`, `profiles`, `workspace_members`, `projects`, `project_members`, `documents`, `dev_updates`, `issues`, `issue_comments`, `update_issue_links`, `attachments`. Every child table carries `workspace_id`, filled in automatically by a trigger from its parent. Issue numbers count up per project. See the system design doc for the ERD.
+<details>
+<summary><b>Data model</b></summary>
+
+11 tables: `workspaces`, `profiles`, `workspace_members`, `projects`, `project_members`, `documents`, `dev_updates`, `issues`, `issue_comments`, `update_issue_links`, `attachments`. Every child table carries `workspace_id`, filled in automatically by a trigger from its parent. Issue numbers count up per project.
+
+</details>
 
 ## Testing the security rules
 
@@ -66,9 +97,14 @@ psql -f supabase/tests/rls_test.sql
 
 The test checks that an owner sees every project, a developer sees only their own projects, and an outsider sees nothing and can't write anything.
 
-## Roadmap
+## Status
 
-1. Market research and MVP spec (done)
-2. System design (done)
-3. Core app (this codebase)
-4. AI layer (Claude API: draft outlines, suggest next steps, summarise status), then billing, client view and launch
+The core app works. Not built yet: AI assistant, billing, client view, email invites, file upload screen (the table and storage bucket exist) and live updates in the UI (Realtime is enabled on the tables).
+
+---
+
+<div align="center">
+
+Built by **Aidil Azani** in Kuala Lumpur · [Portfolio](https://aidilazani.netlify.app) · [LinkedIn](https://linkedin.com/in/azuhaidilazani) · [More projects](https://github.com/haidilazani)
+
+</div>

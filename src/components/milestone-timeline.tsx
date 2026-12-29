@@ -23,28 +23,28 @@ function axisDates(from: string, span: number): string[] {
   }
 }
 
-/** Milestones as bars on a date axis. The fill is closed tasks out of all tasks. */
+/** Milestones as bars on a date axis. On phones each bar sits under its title, so the whole span fits. The fill is closed tasks out of all tasks. */
 export function MilestoneTimeline({ milestones, today }: { milestones: Milestone[]; today: string }) {
   const all = milestones.flatMap((m) => [m.start_date, m.due_date, m.original_due_date]).concat(today).sort();
   const pad = Math.max(2, Math.round(daysBetween(all[0], all[all.length - 1]) * 0.04));
   const from = iso(Date.parse(all[0]) - pad * DAY);
   const span = daysBetween(from, all[all.length - 1]) + pad + 1;
   const at = (date: string, end = false) => ((daysBetween(from, date) + (end ? 1 : 0)) / span) * 100;
+  const dates = axisDates(from, span).filter((d) => at(d) < 95);
+  const phoneStep = Math.ceil(dates.length / 4);
   const todayAt = at(today) + 50 / span;
 
   return (
     <div className="overflow-x-auto">
-      <div className="min-w-[600px] sm:min-w-[680px] px-4 pb-4">
-        <div className="grid grid-cols-[130px_minmax(0,1fr)] sm:grid-cols-[210px_minmax(0,1fr)] gap-x-4">
-          <div />
+      <div className="px-4 sm:min-w-[680px] pb-4">
+        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-[210px_minmax(0,1fr)]">
+          <div className="max-sm:hidden" />
           <div aria-hidden className="relative h-12 font-mono text-[11px] text-muted">
-            {axisDates(from, span)
-              .filter((d) => at(d) < 95)
-              .map((d) => (
-                <span key={d} className="absolute bottom-1 border-l border-edge pl-1 whitespace-nowrap" style={{ left: `${at(d)}%` }}>
-                  {new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}
-                </span>
-              ))}
+            {dates.map((d, i) => (
+              <span key={d} className={`absolute bottom-1 border-l border-edge pl-1 whitespace-nowrap ${i % phoneStep ? "max-sm:hidden" : ""}`} style={{ left: `${at(d)}%` }}>
+                {new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}
+              </span>
+            ))}
             <span
               className="absolute top-1 -translate-x-1/2 rounded-control bg-ink px-1.5 text-paper"
               style={{ left: `clamp(24px, ${todayAt}%, calc(100% - 24px))` }}
@@ -62,8 +62,8 @@ export function MilestoneTimeline({ milestones, today }: { milestones: Milestone
             const width = at(m.due_date, true) - left;
             const moved = m.original_due_date !== m.due_date;
             return (
-              <li key={m.id} data-milestone={m.id} className="grid grid-cols-[130px_minmax(0,1fr)] sm:grid-cols-[210px_minmax(0,1fr)] gap-x-4">
-                <div className="min-w-0 py-3">
+              <li key={m.id} data-milestone={m.id} className="grid grid-cols-1 gap-x-4 sm:grid-cols-[210px_minmax(0,1fr)]">
+                <div className="min-w-0 pt-3 sm:pb-3">
                   <a href={`#milestone-${m.id}`} className="block truncate text-sm font-medium hover:underline hover:underline-offset-4">
                     {m.title}
                   </a>
@@ -73,7 +73,7 @@ export function MilestoneTimeline({ milestones, today }: { milestones: Milestone
                   </div>
                   <p className="mt-1 truncate text-xs text-muted">{m.owner ? displayName(m.owner) : "No owner"}</p>
                 </div>
-                <div className="relative">
+                <div className="relative max-sm:h-[4.5rem]">
                   <span aria-hidden className="absolute inset-y-0 w-px bg-ink" style={{ left: `${todayAt}%` }} />
                   <div
                     role="progressbar"

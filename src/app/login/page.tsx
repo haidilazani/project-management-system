@@ -37,14 +37,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           {isSignUp ? (
             <>
               Already have an account?{" "}
-              <a href="/login" className="font-medium text-ink underline">
+              <a href="/login" className="tap font-medium text-ink underline">
                 Sign in
               </a>
             </>
           ) : (
             <>
               New here?{" "}
-              <a href="/login?mode=signup" className="font-medium text-ink underline">
+              <a href="/login?mode=signup" className="tap font-medium text-ink underline">
                 Create an account
               </a>
             </>

@@ -16,7 +16,7 @@ export function ChangedFiles({ files, namesOnly = false }: { files: ChangedFile[
               <FileLine file={f} className="px-4 py-2" />
             ) : (
               <details open={files.length <= 5}>
-                <summary className="cursor-pointer px-4 py-2 -outline-offset-2 hover:bg-well">
+                <summary className="cursor-pointer px-4 py-2 pointer-coarse:py-3 -outline-offset-2 hover:bg-well">
                   <FileLine file={f} className="inline-flex w-[calc(100%-1.25rem)] align-top" />
                 </summary>
                 {f.patch ? (

@@ -36,7 +36,7 @@ export default async function ConnectRepoPage({ params, searchParams }: PageProp
 
   return (
     <div className="max-w-xl space-y-4">
-      <Link href={`${base}/code`} className="block w-fit font-mono text-sm text-muted hover:text-ink">
+      <Link href={`${base}/code`} className="tap block w-fit font-mono text-sm text-muted hover:text-ink">
         &lt; Code
       </Link>
       <Card className="p-5">
@@ -58,7 +58,7 @@ export default async function ConnectRepoPage({ params, searchParams }: PageProp
         ) : (
           <p className="mt-4 text-sm">The app isn&apos;t installed on any repo you can open yet.</p>
         )}
-        <a href={installUrl()} className="mt-4 inline-block text-sm underline decoration-edge underline-offset-4 hover:decoration-ink">
+        <a href={installUrl()} className="tap mt-4 inline-block text-sm underline decoration-edge underline-offset-4 hover:decoration-ink">
           {repos.length ? "Not listed? Choose which repos the app can read" : "Install it on GitHub"}
         </a>
       </Card>

@@ -1,13 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChangeMark, DiffView, SourceView } from "@/components/code-view";
-import { Card, LinkButton, SectionTitle } from "@/components/ui";
+import { Card, LinkButton, SectionTitle, chipClass } from "@/components/ui";
 import { codeVersions, fileHref, readText, type FileStep } from "@/lib/code";
 import { displayName, formatDate } from "@/lib/labels";
 import { requireProject } from "@/lib/project";
-
-const tab = (active: boolean) =>
-  `rounded-control border px-3 py-1.5 font-mono text-xs transition-colors ${active ? "border-ink bg-ink text-paper" : "border-line bg-well text-muted hover:border-edge hover:text-ink"}`;
 
 export default async function CodeFilePage({ params, searchParams }: PageProps<"/w/[slug]/projects/[id]/code/file">) {
   const { slug, id } = await params;
@@ -34,7 +31,7 @@ export default async function CodeFilePage({ params, searchParams }: PageProps<"
 
   return (
     <div className="space-y-4">
-      <Link href={`${base}/code`} className="block w-fit font-mono text-sm text-muted hover:text-ink">
+      <Link href={`${base}/code`} className="tap block w-fit font-mono text-sm text-muted hover:text-ink">
         &lt; All files
       </Link>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
@@ -43,13 +40,13 @@ export default async function CodeFilePage({ params, searchParams }: PageProps<"
             <h2 className="min-w-40 flex-1 font-mono text-sm font-medium break-all">{path}</h2>
             {step.change !== "removed" && (
               <>
-                <Link href={fileHref(base, path, step.number)} aria-current={diff ? undefined : "page"} className={tab(!diff)}>
+                <Link href={fileHref(base, path, step.number)} aria-current={diff ? undefined : "page"} className={chipClass(!diff)}>
                   File
                 </Link>
-                <Link href={fileHref(base, path, step.number, "diff")} aria-current={diff ? "page" : undefined} className={tab(diff)}>
+                <Link href={fileHref(base, path, step.number, "diff")} aria-current={diff ? "page" : undefined} className={chipClass(diff)}>
                   Changes
                 </Link>
-                <a href={`${base}/code/download?${new URLSearchParams({ path, v: String(step.number) })}`} className={tab(false)}>
+                <a href={`${base}/code/download?${new URLSearchParams({ path, v: String(step.number) })}`} className={chipClass(false)}>
                   Download
                 </a>
               </>

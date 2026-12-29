@@ -29,7 +29,7 @@ export function ProjectTree({ slug, projects }: { slug: string; projects: { id: 
         return (
           <li key={p.id}>
             <div className={`flex items-center rounded-control text-sm ${active ? "font-medium text-ink" : "text-muted hover:text-ink"}`}>
-              <Link href={base} className="flex min-w-0 flex-1 items-center gap-3 rounded-control py-2 pl-3">
+              <Link href={base} className="flex min-w-0 flex-1 items-center gap-3 rounded-control py-2 pl-3 pointer-coarse:py-3">
                 <Shade phase={p.phase} />
                 <span className="truncate">{p.name}</span>
               </Link>
@@ -38,7 +38,7 @@ export function ProjectTree({ slug, projects }: { slug: string; projects: { id: 
                 aria-expanded={open}
                 aria-label={`Pages in ${p.name}`}
                 onClick={() => setToggled((t) => ({ ...t, [p.id]: !open }))}
-                className="rounded-control px-3 py-2 font-mono text-xs"
+                className="rounded-control px-3 py-2 font-mono text-xs pointer-coarse:px-4 pointer-coarse:py-3.5"
               >
                 <span aria-hidden className={`inline-block transition-transform ${open ? "rotate-90" : ""}`}>
                   &gt;
@@ -55,7 +55,7 @@ export function ProjectTree({ slug, projects }: { slug: string; projects: { id: 
                       <Link
                         href={href}
                         aria-current={current ? "page" : undefined}
-                        className={`block rounded-control px-3 py-1 text-sm ${current ? "font-medium text-ink" : "text-muted hover:text-ink"}`}
+                        className={`block rounded-control px-3 py-1 text-sm pointer-coarse:py-3 ${current ? "font-medium text-ink" : "text-muted hover:text-ink"}`}
                       >
                         {text}
                       </Link>

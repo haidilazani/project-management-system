@@ -20,7 +20,7 @@ export default async function CodeVersionPage({ params, searchParams }: PageProp
 
   return (
     <div className="max-w-3xl space-y-4">
-      <Link href={`${base}/code`} className="block w-fit font-mono text-sm text-muted hover:text-ink">
+      <Link href={`${base}/code`} className="tap block w-fit font-mono text-sm text-muted hover:text-ink">
         &lt; Code
       </Link>
       <ErrorNote message={error} />
@@ -31,7 +31,7 @@ export default async function CodeVersionPage({ params, searchParams }: PageProp
           {version.scope === "whole" ? "the whole project" : "a few files"}.
         </p>
         {version.dev_updates && <p className="mt-2 break-words">{version.dev_updates.headline ?? version.dev_updates.body}</p>}
-        <Link href={`${base}/code?v=${version.number}`} className="mt-2 inline-block text-sm underline decoration-edge underline-offset-4 hover:decoration-ink">
+        <Link href={`${base}/code?v=${version.number}`} className="tap mt-2 inline-block text-sm underline decoration-edge underline-offset-4 hover:decoration-ink">
           Browse all {version.file_count} files in this version
         </Link>
       </div>
@@ -45,7 +45,7 @@ export default async function CodeVersionPage({ params, searchParams }: PageProp
               <Link
                 href={fileHref(base, c.path, version.number, "diff")}
                 prefetch={false}
-                className="flex items-baseline gap-4 px-4 py-2 font-mono text-sm -outline-offset-2 transition-colors hover:bg-well"
+                className="flex items-baseline gap-4 px-4 py-2 font-mono text-sm pointer-coarse:py-3 -outline-offset-2 transition-colors hover:bg-well"
               >
                 <span className="min-w-0 flex-1 break-all">{c.path}</span>
                 <ChangeMark change={c.change} />

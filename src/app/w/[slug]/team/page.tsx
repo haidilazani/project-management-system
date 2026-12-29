@@ -44,7 +44,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
                   <div className="font-medium">
                     {displayName(m.profiles)} {m.user_id === user.id && <span className="text-xs text-faint">(you)</span>}
                   </div>
-                  <div className="text-xs text-muted">
+                  <div className="text-xs text-muted [overflow-wrap:anywhere]">
                     {m.profiles?.email}
                     {m.profiles?.github_username && `, ${m.profiles.github_username} on GitHub`}
                   </div>
@@ -60,8 +60,8 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
                   )}
                 </div>
                 {isOwner && m.user_id !== user.id ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <form action={changeRole} className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 max-sm:basis-full">
+                    <form action={changeRole} className="flex min-w-0 items-center gap-2">
                       <input type="hidden" name="slug" value={slug} />
                       <input type="hidden" name="member_id" value={m.id} />
                       <Select name="role" defaultValue={m.role} options={roleOptions} className="w-32" aria-label={`Role for ${displayName(m.profiles)}`} />
@@ -94,7 +94,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
             maxLength={40}
             autoCapitalize="none"
             spellCheck={false}
-            className={`${inputClass} !w-72`}
+            className={`${inputClass} !w-72 max-w-full`}
           />
           <Button tone="secondary">Save</Button>
         </form>
@@ -128,7 +128,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/w/[
               name="timezone"
               aria-label="Timezone"
               defaultValue={workspace.timezone}
-              className="w-72"
+              className="w-72 max-w-full"
               options={[...new Set([workspace.timezone, "UTC", ...Intl.supportedValuesOf("timeZone")])].sort().map((z) => ({ value: z, label: z.replace(/_/g, " ") }))}
             />
             <Button tone="secondary">Save</Button>

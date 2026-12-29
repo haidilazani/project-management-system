@@ -1,5 +1,6 @@
 import { LiveRefresh } from "@/components/live-refresh";
 import { TabLink } from "@/components/nav-link";
+import { ScrollRow } from "@/components/scroll-row";
 import { Badge, PageTitle, PhaseTrack } from "@/components/ui";
 import { formatDate } from "@/lib/labels";
 import { requireProject } from "@/lib/project";
@@ -22,7 +23,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
           <Badge value={project.health} />
         </div>
       </div>
-      <nav aria-label="Project" className="-ml-4 mb-6 flex gap-2 overflow-x-auto py-1 sm:gap-4">
+      <ScrollRow aria-label="Project" className="mb-4 gap-1 py-1 sm:mb-6 sm:-ml-4 sm:gap-4">
         <TabLink href={base} exact>
           Overview
         </TabLink>
@@ -31,7 +32,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
         <TabLink href={`${base}/updates`}>Dev log</TabLink>
         <TabLink href={`${base}/code`}>Code</TabLink>
         <TabLink href={`${base}/issues`}>Issues</TabLink>
-      </nav>
+      </ScrollRow>
       {children}
     </div>
   );

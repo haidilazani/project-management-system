@@ -65,6 +65,25 @@
   body {
     background: var(--paper);
     color: var(--ink);
+    overflow-wrap: break-word;
+  }
+
+  /* Keeps a linked section clear of the sticky menu on small screens. */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-top: 5rem;
+    }
+  }
+
+  /* iOS gives date fields a fixed width that can push them out of their column. */
+  @supports (-webkit-touch-callout: none) {
+    input[type="date"] {
+      appearance: none;
+      min-width: 0;
+    }
+    input[type="date"]::-webkit-date-and-time-value {
+      text-align: left;
+    }
   }
 
   /* Halftone backdrop. The glass panels blur it, which is where their depth comes from. */
@@ -119,6 +138,33 @@
   @media (prefers-reduced-transparency: reduce) {
     background: var(--glass-solid);
     backdrop-filter: none;
+  }
+}
+
+/* Makes a small text link or button easy to tap without changing how it looks. Don't combine with truncate, which clips it. */
+@utility tap {
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: 44px;
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+/* Runs to the screen edges on phones, so a cut-off item shows there is more to scroll to. */
+@utility scroll-row {
+  @media (width < 40rem) {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 }
 

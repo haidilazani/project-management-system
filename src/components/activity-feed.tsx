@@ -54,13 +54,13 @@ export function ActivityFeed({
                   <span className="font-medium text-ink">{who}</span> {VERB[e.kind]}
                 </span>
                 {isNew && <span className="font-mono font-medium text-ink">[new]</span>}
-                <time dateTime={e.created_at} className="ml-auto whitespace-nowrap text-faint">
+                <time dateTime={e.created_at} className="whitespace-nowrap max-sm:basis-full sm:ml-auto text-faint">
                   {time.format(new Date(e.created_at))}
                 </time>
               </div>
               <p className="mt-0.5 text-sm break-words">
                 {target ? (
-                  <Link href={target} className="hover:underline hover:underline-offset-4">
+                  <Link href={target} className="tap hover:underline hover:underline-offset-4">
                     {line}
                   </Link>
                 ) : (

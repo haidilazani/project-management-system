@@ -35,7 +35,7 @@ function Branch({ folder, open, href }: { folder: Folder; open: boolean; href: (
       {[...folder.folders].map(([name, inner]) => (
         <li key={name}>
           <details open={open}>
-            <summary className="cursor-pointer rounded-control px-2 py-1 hover:bg-well">{name}/</summary>
+            <summary className="cursor-pointer rounded-control px-2 py-1 pointer-coarse:py-3 hover:bg-well">{name}/</summary>
             <div className="ml-3 border-l border-line pl-2">
               <Branch folder={inner} open={open} href={href} />
             </div>
@@ -44,7 +44,7 @@ function Branch({ folder, open, href }: { folder: Folder; open: boolean; href: (
       ))}
       {folder.files.map((f) => (
         <li key={f.path}>
-          <Link href={href(f.path)} prefetch={false} className="flex justify-between gap-4 rounded-control px-2 py-1 hover:bg-well">
+          <Link href={href(f.path)} prefetch={false} className="flex justify-between gap-4 rounded-control px-2 py-1 pointer-coarse:py-3 hover:bg-well">
             <span className="min-w-0 truncate">{f.name}</span>
             <span className="shrink-0 text-xs text-faint">{size(f.size)}</span>
           </Link>

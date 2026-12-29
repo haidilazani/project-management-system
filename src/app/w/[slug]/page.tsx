@@ -96,7 +96,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
         actions={canManage && <LinkButton href={`/w/${slug}/projects/new`}>New project</LinkButton>}
       />
 
-      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
         <Stat label="Active projects" value={list.length} print="sheets" />
         <Stat label="Open issues" value={openIssues?.length ?? 0} print="sphere" />
         <Stat label="High or urgent" value={pressing} print="alert" alert={pressing > 0} className="sm:max-xl:col-span-2" />
@@ -158,7 +158,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
               return (
                 <li key={p.id} className="flex flex-col rounded-control border border-line bg-well p-4">
                   <div className="flex items-start justify-between gap-4">
-                    <Print name="folder" className="h-[70px] w-[100px] opacity-70" />
+                    <Print name="folder" className="h-[49px] w-[70px] sm:h-[70px] sm:w-[100px] opacity-70" />
                     <div className="flex items-center gap-1">
                       {team.length > 3 && <span className="mr-1 font-mono text-xs text-muted">+{team.length - 3}</span>}
                       {team.slice(0, 3).map((m) => (
@@ -189,7 +189,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
                     <Link
                       href={`${href}/updates`}
                       aria-label={`Dev log for ${p.name}`}
-                      className="flex-1 rounded-control px-4 py-2 text-center font-mono text-sm text-muted hover:text-ink"
+                      className="flex-1 rounded-control px-4 py-2 text-center font-mono text-sm pointer-coarse:py-3 text-muted hover:text-ink"
                     >
                       Dev log
                     </Link>
@@ -209,8 +209,8 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
               {[...people.entries()].map(([id, person]) => (
                 <li key={id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <Avatar name={displayName(person.profile)} />
-                  <span className="w-40 truncate font-medium">{displayName(person.profile)}</span>
-                  <div className="flex flex-1 flex-wrap gap-x-5 gap-y-1">
+                  <span className="truncate font-medium max-sm:min-w-0 max-sm:flex-1 sm:w-40">{displayName(person.profile)}</span>
+                  <div className="flex flex-1 flex-wrap gap-x-5 gap-y-1 max-sm:basis-full">
                     {person.work.length === 0 && <span className="text-sm text-faint">Not active on a project</span>}
                     {person.work.map((w) => (
                       <span key={w.project.id} className="inline-flex items-center gap-2 text-sm">
@@ -245,11 +245,11 @@ function Stat({
 }) {
   return (
     <Card className={`flex overflow-hidden ${className}`}>
-      <div className="flex-1 p-5">
-        <div className="text-sm text-muted">{text}</div>
-        <div className="mt-2 font-dot text-5xl leading-none font-black">{value}</div>
+      <div className="flex flex-1 flex-col justify-between p-3 sm:p-5">
+        <div className="text-xs text-muted sm:text-sm">{text}</div>
+        <div className="mt-2 font-dot text-4xl leading-none font-black sm:text-5xl">{value}</div>
       </div>
-      <div className="flex w-32 items-center justify-center border-l border-line bg-well">
+      <div className="hidden w-32 items-center justify-center border-l border-line bg-well sm:flex">
         <Print name={print} className={`size-20 ${alert ? "text-signal" : "opacity-80"}`} />
       </div>
     </Card>

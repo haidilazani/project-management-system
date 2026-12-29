@@ -63,7 +63,7 @@ export function IssueFlowChart({ weeks }: { weeks: FlowWeek[] }) {
       </div>
       <div
         ref={wrap}
-        className="relative"
+        className="relative touch-pan-y"
         onPointerMove={(e) => {
           const left = e.clientX - e.currentTarget.getBoundingClientRect().left - PAD.left;
           setHover(Math.min(weeks.length - 1, Math.max(0, Math.round((left / plotW) * (weeks.length - 1)))));

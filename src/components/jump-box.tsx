@@ -46,19 +46,19 @@ export function JumpBox({ items }: { items: JumpItem[] }) {
         ref={trigger}
         type="button"
         onClick={open}
-        className="flex w-full items-center gap-3 rounded-control border border-transparent px-3 py-2 text-left text-sm text-muted transition-colors hover:text-ink"
+        className="flex w-full items-center gap-3 rounded-control border border-transparent px-3 py-2 text-left text-sm pointer-coarse:py-3 text-muted transition-colors hover:text-ink"
       >
         <span aria-hidden className="w-4 text-center font-mono text-xs">
           ?
         </span>
         <span className="flex-1">Search</span>
-        <kbd className="rounded-[6px] border border-line bg-well px-1.5 font-mono text-xs">/</kbd>
+        <kbd className="pointer-coarse:hidden rounded-[6px] border border-line bg-well px-1.5 font-mono text-xs">/</kbd>
       </button>
       <dialog
         ref={dialog}
         aria-label="Search pages and projects"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="glass mx-auto mt-[14dvh] w-[min(32rem,calc(100vw-2rem))] text-ink backdrop:bg-paper/60"
+        className="glass mx-auto mt-4 sm:mt-[14dvh] w-[min(32rem,calc(100vw-2rem))] text-ink backdrop:bg-paper/60"
       >
         <div className="p-2">
           <input
@@ -92,7 +92,7 @@ export function JumpBox({ items }: { items: JumpItem[] }) {
                 aria-selected={i === index}
                 onPointerMove={() => setIndex(i)}
                 onClick={() => go(m)}
-                className={`flex cursor-pointer items-center gap-3 rounded-control px-3 py-2 text-sm ${i === index ? "bg-well" : ""}`}
+                className={`flex cursor-pointer items-center gap-3 rounded-control px-3 py-2 text-sm pointer-coarse:py-3 ${i === index ? "bg-well" : ""}`}
               >
                 <span aria-hidden className={`font-mono ${i === index ? "" : "opacity-0"}`}>
                   &gt;

@@ -25,7 +25,7 @@ export default async function GitHubFilePage({ params, searchParams }: PageProps
 
   return (
     <div className="space-y-4">
-      <Link href={`${base}/code`} className="block w-fit font-mono text-sm text-muted hover:text-ink">
+      <Link href={`${base}/code`} className="tap block w-fit font-mono text-sm text-muted hover:text-ink">
         &lt; All files
       </Link>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">

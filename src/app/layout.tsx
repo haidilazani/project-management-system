@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Doto, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -10,6 +10,14 @@ const doto = Doto({ variable: "--font-doto", subsets: ["latin"], axes: ["ROND"] 
 export const metadata: Metadata = {
   title: "Project Management System",
   description: "Docs, dev updates and issues for every client project, in one place.",
+};
+
+// The browser's own bars match --paper in globals.css.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#dde1e0" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1213" },
+  ],
 };
 
 function Loading() {

@@ -19,7 +19,7 @@ export function ChangeMark({ change }: { change: Change | "renamed" }) {
   );
 }
 
-const numberCell = "w-12 px-2 text-right align-top text-faint select-none";
+const numberCell = "w-8 px-1 text-right sm:w-12 sm:px-2 align-top text-faint select-none";
 
 export function SourceView({ text }: { text: string }) {
   const lines = text.replace(/\n$/, "").split("\n");

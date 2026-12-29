@@ -21,7 +21,7 @@ export default async function CommitPage({ params }: PageProps<"/w/[slug]/projec
 
   return (
     <div className="space-y-4">
-      <Link href={`${base}/code`} className="block w-fit font-mono text-sm text-muted hover:text-ink">
+      <Link href={`${base}/code`} className="tap block w-fit font-mono text-sm text-muted hover:text-ink">
         &lt; Code
       </Link>
       <div>

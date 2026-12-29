@@ -4,7 +4,7 @@ import { ActivityFeed } from "@/components/activity-feed";
 import { AtRiskHint } from "@/components/at-risk-hint";
 import { ConfirmButton } from "@/components/confirm-button";
 import { MilestoneTimeline } from "@/components/milestone-timeline";
-import { Badge, Button, Card, EmptyState, ErrorNote, Field, SectionTitle, Select, inputClass } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, ErrorNote, Field, LinkButton, SectionTitle, Select, inputClass } from "@/components/ui";
 import { displayName, formatDate } from "@/lib/labels";
 import { daysLate, progress, projectMilestones, timing } from "@/lib/milestones";
 import { requireProject } from "@/lib/project";
@@ -46,6 +46,12 @@ export default async function TimelinePage({ params, searchParams }: PageProps<"
       <ErrorNote message={error} />
       <AtRiskHint slug={slug} project={project} late={late.length} canManage={canManage} />
 
+      {canManage && milestones.length > 0 && (
+        <LinkButton tone="secondary" href="#new-milestone" className="w-full lg:hidden">
+          New milestone
+        </LinkButton>
+      )}
+
       {milestones.length ? (
         <Card className="overflow-hidden">
           <SectionTitle className="px-4 pt-4">Milestones</SectionTitle>
@@ -67,7 +73,7 @@ export default async function TimelinePage({ params, searchParams }: PageProps<"
                   const { total, closed, percent } = progress(m);
                   const isLate = daysLate(m, today) > 0;
                   return (
-                    <li key={m.id} id={`milestone-${m.id}`} className="scroll-mt-4 px-4 py-4">
+                    <li key={m.id} id={`milestone-${m.id}`} className="px-4 md:scroll-mt-4 py-4">
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                         <h3 className="min-w-40 flex-1 font-medium break-words">{m.title}</h3>
                         <Badge value={m.status} />
@@ -79,10 +85,10 @@ export default async function TimelinePage({ params, searchParams }: PageProps<"
                         {m.completed_date && `, completed ${formatDate(m.completed_date)}`}
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                        <Link href={`${base}/issues?status=all&milestone=${m.id}`} className="underline decoration-edge underline-offset-4 hover:decoration-ink">
+                        <Link href={`${base}/issues?status=all&milestone=${m.id}`} className="tap underline decoration-edge underline-offset-4 hover:decoration-ink">
                           {total ? `${closed} of ${total} tasks closed, ${percent}%` : "No tasks yet"}
                         </Link>
-                        <Link href={`${base}/issues/new?milestone=${m.id}`} className="text-muted hover:text-ink">
+                        <Link href={`${base}/issues/new?milestone=${m.id}`} className="tap text-muted hover:text-ink">
                           Add a task
                         </Link>
                       </div>
@@ -99,7 +105,7 @@ export default async function TimelinePage({ params, searchParams }: PageProps<"
                             </form>
                           )}
                           <details>
-                            <summary className="w-fit cursor-pointer text-sm text-muted hover:text-ink">Edit</summary>
+                            <summary className="tap w-fit cursor-pointer text-sm text-muted hover:text-ink">Edit</summary>
                             <form action={updateMilestone} className="mt-3 space-y-3">
                               {ids}
                               <input type="hidden" name="milestone_id" value={m.id} />
@@ -134,7 +140,7 @@ export default async function TimelinePage({ params, searchParams }: PageProps<"
         </div>
 
         {canManage && (
-          <Card className="h-fit p-5">
+          <Card id="new-milestone" className="h-fit p-5">
             <SectionTitle className="mb-4">New milestone</SectionTitle>
             <form action={createMilestone} className="space-y-3">
               {ids}

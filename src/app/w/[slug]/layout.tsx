@@ -66,11 +66,11 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
         </summary>
         <div className="border-t border-line p-1">
           {otherWorkspaces.map((w) => (
-            <Link key={w.slug} href={`/w/${w.slug}`} className="block truncate rounded-control px-3 py-1.5 text-sm text-muted hover:text-ink">
+            <Link key={w.slug} href={`/w/${w.slug}`} className="block truncate rounded-control px-3 py-1.5 text-sm text-muted pointer-coarse:py-3 hover:text-ink">
               {w.name}
             </Link>
           ))}
-          <Link href="/onboarding" className="block rounded-control px-3 py-1.5 text-sm text-muted hover:text-ink">
+          <Link href="/onboarding" className="block rounded-control px-3 py-1.5 text-sm text-muted pointer-coarse:py-3 hover:text-ink">
             New workspace
           </Link>
         </div>
@@ -114,7 +114,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
         <Avatar name={displayName(profile)} size="sm" />
         <span className="min-w-0 flex-1 truncate text-sm">{displayName(profile)}</span>
         <form action={signOut}>
-          <button className="text-xs whitespace-nowrap text-muted hover:text-ink">Sign out</button>
+          <button className="tap text-xs whitespace-nowrap text-muted hover:text-ink">Sign out</button>
         </form>
       </div>
     </>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { deleteUpdate } from "@/app/actions/project";
 import { UpdateForm } from "@/components/update-form";
-import { Avatar, Card, EmptyState, ErrorNote, Field, SectionTitle, Select, inputClass } from "@/components/ui";
+import { Avatar, Card, EmptyState, ErrorNote, Field, LinkButton, SectionTitle, Select, inputClass } from "@/components/ui";
 import { displayName, formatDate } from "@/lib/labels";
 import { currentMilestone, projectMilestones } from "@/lib/milestones";
 import { projectRepo, requireProject } from "@/lib/project";
@@ -41,20 +41,23 @@ export default async function UpdatesPage({ params, searchParams }: PageProps<"/
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-4">
+        <LinkButton tone="secondary" href="#post-update" className="w-full lg:hidden">
+          Post an update
+        </LinkButton>
         {updates?.length ? (
           updates.map((u) => (
             <Card key={u.id} className="p-5">
-              <div className="mb-2 flex items-center gap-2 text-sm">
+              <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                 <Avatar size="sm" name={displayName(u.profiles)} />
                 <span className="font-medium">{displayName(u.profiles)}</span>
                 <span className="text-faint">{formatDate(u.update_date)}</span>
-                {u.milestones && <span className="min-w-0 truncate text-xs text-muted">{u.milestones.title}</span>}
+                {u.milestones && <span className="min-w-0 truncate text-xs text-muted max-sm:order-last max-sm:basis-full">{u.milestones.title}</span>}
                 {(u.author_id === user.id || canManage) && (
                   <form action={deleteUpdate} className="ml-auto">
                     <input type="hidden" name="slug" value={slug} />
                     <input type="hidden" name="project_id" value={project.id} />
                     <input type="hidden" name="update_id" value={u.id} />
-                    <button className="text-xs text-faint hover:text-signal">Delete</button>
+                    <button className="tap text-xs text-faint hover:text-signal">Delete</button>
                   </form>
                 )}
               </div>
@@ -64,7 +67,7 @@ export default async function UpdatesPage({ params, searchParams }: PageProps<"/
                 <Link
                   key={v.number}
                   href={`${base}/code/versions/${v.number}`}
-                  className="mt-3 block w-fit font-mono text-xs underline decoration-edge underline-offset-4 hover:decoration-ink"
+                  className="tap mt-3 block w-fit font-mono text-xs underline decoration-edge underline-offset-4 hover:decoration-ink"
                 >
                   Code, version {v.number}
                 </Link>
@@ -93,7 +96,7 @@ export default async function UpdatesPage({ params, searchParams }: PageProps<"/
         )}
       </div>
 
-      <Card className="h-fit p-5">
+      <Card id="post-update" className="h-fit p-5">
         <SectionTitle className="mb-4">Post an update</SectionTitle>
         <UpdateForm projectId={project.id} repo={repo?.full_name}>
           <input type="hidden" name="slug" value={slug} />

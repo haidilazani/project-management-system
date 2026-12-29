@@ -19,14 +19,14 @@ export function Crumb({ slug, projects }: { slug: string; projects: { id: string
   }
 
   return (
-    <nav aria-label="Breadcrumb" className="mb-8">
+    <nav aria-label="Breadcrumb" className="mb-4 sm:mb-8 pointer-coarse:-mt-3.5">
       <ol className="flex items-center gap-2 font-mono text-xs text-muted">
         <li aria-hidden>::</li>
         {trail.map((t, i) => (
           <li key={t.text} className={`flex items-center gap-2 ${i === 1 ? "min-w-0" : ""}`}>
             {i > 0 && <span aria-hidden>/</span>}
             {t.href ? (
-              <Link href={t.href} className="truncate hover:text-ink">
+              <Link href={t.href} className="truncate hover:text-ink pointer-coarse:py-3.5">
                 {t.text}
               </Link>
             ) : (

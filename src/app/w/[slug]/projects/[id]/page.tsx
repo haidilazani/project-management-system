@@ -65,7 +65,7 @@ export default async function ProjectOverview({ params, searchParams }: PageProp
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <SectionTitle>Latest dev updates</SectionTitle>
-            <Link href={`${base}/updates`} className="text-sm text-muted hover:text-ink">
+            <Link href={`${base}/updates`} className="tap text-sm text-muted hover:text-ink">
               View all
             </Link>
           </div>
@@ -90,7 +90,7 @@ export default async function ProjectOverview({ params, searchParams }: PageProp
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <SectionTitle>Open issues ({issues?.length ?? 0})</SectionTitle>
-            <Link href={`${base}/issues/new`} className="text-sm text-muted hover:text-ink">
+            <Link href={`${base}/issues/new`} className="tap text-sm text-muted hover:text-ink">
               Report an issue
             </Link>
           </div>
@@ -99,10 +99,10 @@ export default async function ProjectOverview({ params, searchParams }: PageProp
               {issues.slice(0, 8).map((i) => (
                 <li key={i.id}>
                   <Link href={`${base}/issues/${i.number}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 -outline-offset-2 transition-colors hover:bg-well">
-                    <span className="min-w-14 font-mono text-xs text-faint">
+                    <span className="min-w-14 font-mono max-sm:min-w-0 text-xs text-faint">
                       {project.code}-{i.number}
                     </span>
-                    <span className="min-w-40 flex-1 truncate text-sm">{i.title}</span>
+                    <span className="min-w-40 flex-1 text-sm max-sm:order-first max-sm:line-clamp-2 max-sm:basis-full sm:truncate">{i.title}</span>
                     <span className="flex gap-4">
                       <Badge value={i.type} />
                       <Badge value={i.priority} />
@@ -130,17 +130,17 @@ export default async function ProjectOverview({ params, searchParams }: PageProp
                     <input type="hidden" name="slug" value={slug} />
                     <input type="hidden" name="member_id" value={m.id} />
                     <Select name="focus" defaultValue={m.focus} options={focusOptions} compact className="w-28" aria-label={`Focus for ${displayName(m.profiles)}`} />
-                    <button className="text-xs text-muted hover:text-ink">Set</button>
+                    <button className="text-xs text-muted hover:text-ink pointer-coarse:px-2.5 pointer-coarse:py-3.5">Set</button>
                   </form>
                 ) : (
                   <Badge value={m.focus} />
                 )}
-                {canManage && m.user_id === user.id && <span className="w-4" />}
+                {canManage && m.user_id === user.id && <span className="w-4 pointer-coarse:w-8" />}
                 {canManage && m.user_id !== user.id && (
                   <form action={removeProjectMember}>
                     <input type="hidden" name="slug" value={slug} />
                     <input type="hidden" name="member_id" value={m.id} />
-                    <button className="w-4 font-mono text-xs text-signal" title="Remove from project" aria-label={`Remove ${displayName(m.profiles)} from project`}>
+                    <button className="w-4 font-mono text-xs text-signal pointer-coarse:w-8 pointer-coarse:py-3.5" title="Remove from project" aria-label={`Remove ${displayName(m.profiles)} from project`}>
                       x
                     </button>
                   </form>
@@ -230,7 +230,7 @@ function RightNow({
     <Card className="p-5">
       <div className="flex items-center justify-between">
         <SectionTitle>Right now</SectionTitle>
-        <Link href={`${base}/timeline`} className="text-sm text-muted hover:text-ink">
+        <Link href={`${base}/timeline`} className="tap text-sm text-muted hover:text-ink">
           Timeline
         </Link>
       </div>

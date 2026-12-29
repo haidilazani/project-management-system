@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addComment, updateIssue } from "@/app/actions/issue";
-import { Avatar, Badge, Button, Card, ErrorNote, Field, Select, inputClass } from "@/components/ui";
+import { Avatar, Badge, Button, Card, ErrorNote, Field, LinkButton, Select, inputClass } from "@/components/ui";
+import { findingHref, latestCheck, sourceName, type FindingRow } from "@/lib/checks/findings";
 import { ISSUE_STATUSES, ISSUE_TYPES, PRIORITIES, displayName, formatDate, label } from "@/lib/labels";
 import { projectMilestones } from "@/lib/milestones";
 import { projectPeople, projectRepo, requireProject } from "@/lib/project";
@@ -24,7 +25,7 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
     .maybeSingle<Row>();
   if (!issue) notFound();
 
-  const [{ data: comments }, { data: links }, people, milestones, { data: commits }, repo] = await Promise.all([
+  const [{ data: comments }, { data: links }, people, milestones, { data: commits }, repo, { data: findings }, check] = await Promise.all([
     supabase
       .from("issue_comments")
       .select("id, issue_id, author_id, body, created_at, profiles(id, full_name, email, avatar_url)")
@@ -44,6 +45,12 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
       .eq("issue_id", issue.id)
       .returns<{ push_id: string; sha: string; code_commits: { message: string; author_name: string; author_login: string | null } | null }[]>(),
     projectRepo(supabase, project.id),
+    supabase
+      .from("code_findings")
+      .select("id, rule, path, line, status, found_in, resolved_in")
+      .eq("issue_id", issue.id)
+      .returns<Pick<FindingRow, "id" | "rule" | "path" | "line" | "status" | "found_in" | "resolved_in">[]>(),
+    latestCheck(supabase, project.id),
   ]);
 
   const hidden = (
@@ -58,16 +65,16 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="space-y-4">
-        <Link href={`${base}/issues`} className="block w-fit font-mono text-sm text-muted hover:text-ink">
+        <Link href={`${base}/issues`} className="tap block w-fit font-mono text-sm text-muted hover:text-ink">
           &lt; All issues
         </Link>
         <ErrorNote message={error} />
         <div>
-          <div className="flex items-baseline gap-3">
+          <div className="flex items-baseline gap-x-3 max-sm:flex-col">
             <span className="font-mono whitespace-nowrap text-faint">
               {project.code}-{issue.number}
             </span>
-            <h2 className="text-xl font-medium">{issue.title}</h2>
+            <h2 className="max-w-full min-w-0 text-xl font-medium break-words">{issue.title}</h2>
           </div>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
             <Badge value={issue.status} />
@@ -79,8 +86,24 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
           </p>
         </div>
 
+        <LinkButton tone="secondary" href="#issue-fields" className="w-full lg:hidden">
+          Status and assignee
+        </LinkButton>
+
         <Card className="p-4">
           <p className="whitespace-pre-wrap text-sm">{issue.description || <span className="text-faint">No description.</span>}</p>
+          {(findings ?? []).map((f) => (
+            <p key={f.id} className="mt-3 text-sm text-muted">
+              {f.status === "resolved" ? (
+                `The code check no longer finds this in ${sourceName(f.resolved_in!)}.`
+              ) : (
+                <Link href={findingHref(base, f, f.rule === "pasted-error" || !check ? f.found_in : check.source)} prefetch={false} className="font-mono text-xs break-all underline decoration-edge underline-offset-4 hover:text-ink">
+                  Open {f.path}
+                  {f.line ? `:${f.line}` : ""}
+                </Link>
+              )}
+            </p>
+          ))}
         </Card>
 
         <h3 className="pt-2 font-mono text-sm font-medium">Comments</h3>
@@ -100,7 +123,7 @@ export default async function IssuePage({ params, searchParams }: PageProps<"/w/
         </form>
       </div>
 
-      <div className="space-y-4">
+      <div id="issue-fields" className="space-y-4">
         <Card className="p-4">
           <form action={updateIssue} className="space-y-3">
             {hidden}

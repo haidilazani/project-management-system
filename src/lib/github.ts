@@ -1,3 +1,4 @@
+import { unzipSync } from "fflate";
 import { createCipheriv, createDecipheriv, createHash, createHmac, createSign, randomBytes, timingSafeEqual } from "node:crypto";
 
 /** Server-side GitHub App access. The app is read-only: it asks for repository contents and nothing else. */
@@ -146,6 +147,37 @@ export async function repoFile(repo: Repo, path: string, ref: string): Promise<B
     headers: { Accept: "application/vnd.github.raw+json" },
   });
   return Buffer.from(await res.arrayBuffer());
+}
+
+export async function repoHead(repo: Repo): Promise<string> {
+  return (await read<{ commit: { sha: string } }>(repo, `/branches/${encodeURIComponent(repo.main_branch)}`)).commit.sha;
+}
+
+const MAX_ARCHIVE = 60 * 1024 * 1024;
+
+/** The files of one commit, in a single download. `want` decides by path and size what is unpacked. */
+export async function repoArchive(repo: Repo, sha: string, want: (path: string, size: number) => boolean): Promise<Map<string, Buffer>> {
+  const token = await repoToken(repo.installation_id, repo.repo_id);
+  const res = await request(token, `/repos/${repo.full_name}/zipball/${sha}`);
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of res.body as unknown as AsyncIterable<Uint8Array>) {
+    size += part.length;
+    if (size > MAX_ARCHIVE) throw new Error("This repo is too large to check. The limit is 60 MB zipped.");
+    parts.push(part);
+  }
+  // GitHub wraps everything in one folder.
+  const inner = (name: string) => name.slice(name.indexOf("/") + 1);
+  let unpacked = 0;
+  const files = unzipSync(Buffer.concat(parts), {
+    filter: (f) => {
+      if (f.name.endsWith("/") || !want(inner(f.name), f.originalSize)) return false;
+      unpacked += f.originalSize;
+      if (unpacked > 4 * MAX_ARCHIVE) throw new Error("This repo is too large to check.");
+      return true;
+    },
+  });
+  return new Map(Object.entries(files).map(([name, data]) => [inner(name), Buffer.from(data.buffer, data.byteOffset, data.byteLength)]));
 }
 
 export async function repoHistory(repo: Repo, path: string): Promise<Commit[]> {

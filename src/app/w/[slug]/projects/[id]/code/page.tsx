@@ -3,6 +3,7 @@ import { unlinkRepo } from "@/app/actions/github";
 import { ConfirmButton } from "@/components/confirm-button";
 import { FileTree } from "@/components/file-tree";
 import { Avatar, Card, EmptyState, ErrorNote, SectionTitle } from "@/components/ui";
+import { findingCounts } from "@/lib/checks/findings";
 import { codeVersions, fileHref } from "@/lib/code";
 import type { Manifest } from "@/lib/code-upload";
 import { GitHubError, githubReady, repoTree, type Repo } from "@/lib/github";
@@ -15,11 +16,23 @@ export default async function CodePage({ params, searchParams }: PageProps<"/w/[
   const { v, source, error: problem } = (await searchParams) as Record<string, string | undefined>;
   const { supabase, project, base, canManage } = await requireProject(slug, id);
 
-  const [repo, versions] = await Promise.all([projectRepo(supabase, project.id), codeVersions(supabase, project.id)]);
+  const [repo, versions, counts] = await Promise.all([
+    projectRepo(supabase, project.id),
+    codeVersions(supabase, project.id),
+    findingCounts(supabase, project.id),
+  ]);
+  const open = counts.reduce((n, c) => n + (c.status === "open" ? Number(c.count) : 0), 0);
+  const bugs = (
+    <Link href={`${base}/code/bugs`} className="glass flex items-baseline justify-between gap-4 px-4 py-3 font-mono text-sm transition-colors hover:bg-well">
+      <span className="font-medium">Possible bugs</span>
+      <span className="text-xs text-muted">{open ? `${open} open` : "None open"} &gt;</span>
+    </Link>
+  );
   if (repo && source !== "uploads" && !v) {
     return (
       <div className="space-y-4">
         <ErrorNote message={problem} />
+        {bugs}
         <GitHubCode slug={slug} projectId={project.id} base={base} repo={repo} canManage={canManage} hasUploads={versions.length > 0} />
       </div>
     );
@@ -59,6 +72,7 @@ export default async function CodePage({ params, searchParams }: PageProps<"/w/[
   return (
     <div className="space-y-4">
       <ErrorNote message={problem} />
+      {bugs}
       {repo ? (
         <p className="text-sm text-muted">
           These are older uploads.{" "}

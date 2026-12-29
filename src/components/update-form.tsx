@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { postUpdate, postUpdateWithCode } from "@/app/actions/project";
+import { requestCheck } from "@/lib/checks/request";
 import {
   compare,
   hashFiles,
@@ -90,6 +91,8 @@ export function UpdateForm({ projectId, repo, children }: { projectId: string; r
         data.set("files", JSON.stringify(files.map(({ path, sha256 }) => ({ path: path.trim(), sha256 }))));
         const result = await postUpdateWithCode(data);
         if (result.error) throw new Error(result.error);
+        // Runs on its own. The Code tab shows the result, or a button to try again.
+        if (result.version) void requestCheck(String(data.get("slug")), projectId);
         form.current?.reset();
         clear();
         setNote(result.version ? `Posted with version ${result.version}.` : "Posted. The code matches the latest version, so no new version was made.");
@@ -207,7 +210,7 @@ export function UpdateForm({ projectId, repo, children }: { projectId: string; r
 
 function PickButton({ label, folder = false, onPick }: { label: string; folder?: boolean; onPick: (files: File[]) => void }) {
   return (
-    <label className="cursor-pointer rounded-control border border-edge bg-well px-3 py-2 text-center font-mono text-sm transition-colors hover:border-ink has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
+    <label className="cursor-pointer rounded-control border border-edge bg-well px-3 py-2 text-center font-mono text-sm transition-colors pointer-coarse:py-3 hover:border-ink has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
       {label}
       <input
         type="file"

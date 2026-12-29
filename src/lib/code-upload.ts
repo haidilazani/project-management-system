@@ -4,7 +4,7 @@ export const MAX_FILES = 5000;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 200 * 1024 * 1024;
 
-const SKIP_FOLDERS = new Set([
+export const SKIP_FOLDERS = new Set([
   "node_modules", ".git", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", ".vercel", ".netlify",
   "dist", "build", "out", "coverage", "target", "__pycache__", ".venv", "venv", ".gradle", ".dart_tool", "__MACOSX",
 ]);

@@ -1,4 +1,5 @@
 import { after, NextResponse, type NextRequest } from "next/server";
+import { githubSource, runCheck } from "@/lib/checks/run";
 import { closedTasks } from "@/lib/commit-refs";
 import { pushFiles, validSignature } from "@/lib/github";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -84,10 +85,12 @@ export async function POST(request: NextRequest) {
 
   const recorded = data as { push_id: string; main_branch: string }[];
   // GitHub waits 10 seconds at most, so diffs are fetched after answering.
+  const began = Date.now();
   after(async () => {
+    const linked = (main_branch: string) => ({ installation_id: installation, repo_id: payload.repository.id, full_name: payload.repository.full_name, main_branch });
     for (const { push_id, main_branch } of recorded) {
       const files = await pushFiles(
-        { installation_id: installation, repo_id: payload.repository.id, full_name: payload.repository.full_name, main_branch },
+        linked(main_branch),
         { branch, before: payload.before, after: payload.after },
       ).catch((e) => {
         console.error("Could not load a push's changes:", e.message);
@@ -95,6 +98,19 @@ export async function POST(request: NextRequest) {
       });
       const { error: unsaved } = await admin.rpc("set_push_files", { push: push_id, files });
       if (unsaved) console.error("Could not save a push's changes:", unsaved.message);
+    }
+
+    // Only the main branch is the project's current code.
+    const onMain = recorded.filter((r) => r.main_branch === branch);
+    if (!onMain.length) return;
+    const { data: pushes, error: unread } = await admin.from("code_pushes").select("id, project_id").in("id", onMain.map((r) => r.push_id));
+    if (unread) console.error("Could not start a code check:", unread.message);
+    for (const { project_id } of pushes ?? []) {
+      try {
+        await runCheck(project_id, await githubSource(linked(branch)), began);
+      } catch (e) {
+        console.error("Could not check a push:", (e as Error).message);
+      }
     }
   });
   return new NextResponse(`Recorded for ${recorded.length} project(s)`, { status: 202 });

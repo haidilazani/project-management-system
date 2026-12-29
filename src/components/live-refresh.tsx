@@ -19,7 +19,7 @@ export function LiveRefresh({ workspaceId, projectId }: { workspaceId: string; p
       { event: "INSERT", table: "activity_events", filter: scope },
       { event: "*", table: "issues", filter: scope },
       { event: "UPDATE", table: "projects", filter: projectId ? `id=eq.${projectId}` : scope },
-      ...(projectId ? [{ event: "*" as const, table: "milestones", filter: scope }] : []),
+      ...(projectId ? ["milestones", "code_checks"].map((table) => ({ event: "*" as const, table, filter: scope })) : []),
     ];
 
     const supabase = createClient();

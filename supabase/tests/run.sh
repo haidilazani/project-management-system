@@ -17,5 +17,7 @@ echo "== code versions"
 run -At -f tests/code_test.sql 2>&1 | sed 's/^psql:.*NOTICE:  //' | grep -v '^$'
 echo "== github"
 run -At -f tests/github_test.sql 2>&1 | sed 's/^psql:.*NOTICE:  //' | grep -v '^$'
+echo "== code checks"
+run -At -f tests/checks_test.sql 2>&1 | sed 's/^psql:.*NOTICE:  //' | grep -v '^$'
 echo "== version 1 smoke test (lines marked 'expect error' should fail)"
 run -At -f tests/rls_test.sql 2>&1

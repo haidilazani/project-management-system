@@ -43,8 +43,8 @@ export const fileHref = (base: string, path: string, version?: number, view?: "d
 
 type Shown = { text: string; problem?: undefined } | { text?: undefined; problem: string };
 
-export function showable(bytes: Buffer): Shown {
-  if (bytes.length > MAX_SHOWN_BYTES) return { problem: "This file is too large to show here." };
+export function showable(bytes: Buffer, max = MAX_SHOWN_BYTES): Shown {
+  if (bytes.length > max) return { problem: "This file is too large to show here." };
   if (bytes.subarray(0, 8000).includes(0)) return { problem: "This isn't a text file." };
   return { text: bytes.toString("utf8") };
 }
@@ -54,6 +54,7 @@ export async function readText(
   supabase: SupabaseClient,
   projectId: string,
   sha256: string | null,
+  max?: number,
 ): Promise<Shown> {
   if (!sha256) return { text: "" };
   const { data, error } = await supabase.storage.from("code").download(`${projectId}/${sha256}`);
@@ -63,6 +64,6 @@ export async function readText(
   if (createHash("sha256").update(bytes).digest("hex") !== sha256) {
     return { problem: "This file's contents don't match what was recorded for it, so it isn't shown." };
   }
-  const shown = showable(bytes);
+  const shown = showable(bytes, max);
   return shown.problem ? { problem: `${shown.problem} Download it to open it.` } : shown;
 }

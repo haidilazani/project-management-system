@@ -54,6 +54,16 @@ Built with **Next.js 16** (App Router, server actions), **TypeScript**, **Tailwi
 
 GitHub has to reach the webhook URL, so pushes aren't recorded on `localhost` unless you use a tunnel.
 
+## Possible bugs
+
+- Every upload, and every push to the main branch, is checked on the server. Code is read as text and never run.
+- JavaScript and TypeScript: files that can't be read, ignored errors, unused and undefined names, debug lines. All text files: exposed secrets, merge conflicts, TODO and FIXME.
+- npm, yarn and pnpm lockfiles are looked up in the public [OSV database](https://osv.dev). Only package names and versions are sent. Packages with a private registry address in the lockfile are left out.
+- Code > Possible bugs lists what was found. One click makes an issue or dismisses it. A finding is marked resolved when newer code no longer has it.
+- Paste an error log there to find the file and line it points to.
+- Only the project team, planners and owners see any of this. Secrets are cut down to their first four characters before they are saved.
+- Needs `SUPABASE_SECRET_KEY`, also without GitHub.
+
 Not yet: AI assistant, billing, client view, email invites, attachments on issues and documents (the table and storage bucket exist).
 
 ## Getting started
@@ -91,7 +101,7 @@ supabase/
 
 ## Data model
 
-21 tables: `workspaces`, `profiles`, `workspace_members`, `projects`, `project_members`, `documents`, `dev_updates`, `issues`, `issue_comments`, `update_issue_links`, `attachments`, `milestones`, `activity_events` (written only by triggers), `activity_reads`, `code_versions`, `code_files`, `project_repos`, `code_pushes`, `code_commits`, `code_push_files`, `commit_issue_links`. Every child table carries `workspace_id`, filled in automatically by a trigger from its parent. Issue numbers count up per project. See the system design doc for the ERD.
+24 tables: `workspaces`, `profiles`, `workspace_members`, `projects`, `project_members`, `documents`, `dev_updates`, `issues`, `issue_comments`, `update_issue_links`, `attachments`, `milestones`, `activity_events` (written only by triggers), `activity_reads`, `code_versions`, `code_files`, `project_repos`, `code_pushes`, `code_commits`, `code_push_files`, `commit_issue_links`, `code_checks`, `code_check_files` (server only), `code_findings`. Every child table carries `workspace_id`, filled in automatically by a trigger from its parent. Issue numbers count up per project. See the system design doc for the ERD.
 
 ## Testing the security rules
 

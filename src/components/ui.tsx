@@ -22,6 +22,11 @@ export function Badge({ value, text }: { value: string; text?: string }) {
   );
 }
 
+/** One phase as its halftone swatch. */
+export function Shade({ phase, className = "" }: { phase: Phase; className?: string }) {
+  return <span aria-hidden className={`${SHADES[(PHASES.indexOf(phase) + 1) as 1 | 2 | 3 | 4]} ${className}`} />;
+}
+
 /** The four phases as a halftone ramp, printed up to the current one. */
 export function PhaseTrack({ phase }: { phase: Phase }) {
   const current = PHASES.indexOf(phase);
@@ -56,7 +61,7 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md"
 }
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 font-mono text-sm font-medium whitespace-nowrap transition active:translate-y-px disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 font-mono text-sm font-medium whitespace-nowrap transition active:translate-y-px pointer-coarse:min-h-11 disabled:opacity-50";
 const buttonTones = {
   primary: "border border-ink bg-ink text-paper hover:opacity-85",
   secondary: "border border-edge bg-well text-ink hover:border-ink",
@@ -79,12 +84,28 @@ export function LinkButton({
   return <Link className={`${buttonBase} ${buttonTones[tone]} ${className}`} {...props} />;
 }
 
+const PRINTS = {
+  sheets: "print-[url(/print-sheets.svg)]",
+  sphere: "print-[url(/print-sphere.svg)]",
+  alert: "print-[url(/print-alert.svg)]",
+  folder: "print-[url(/print-folder.svg)]",
+};
+
+/** A small halftone picture. Decorative; size and colour come from `className`. */
+export function Print({ name, className = "" }: { name: keyof typeof PRINTS; className?: string }) {
+  return <span aria-hidden className={`block ${PRINTS[name]} ${className}`} />;
+}
+
 export const inputClass =
-  "w-full rounded-control border border-edge bg-well px-3 py-2 text-base text-ink outline-none transition-colors hover:border-ink focus:border-ink focus:ring-1 focus:ring-ink sm:text-sm";
+  "w-full rounded-control border border-edge bg-well px-3 py-2 text-base text-ink outline-none transition-colors hover:border-ink focus:border-ink focus:ring-1 focus:ring-ink sm:text-sm pointer-coarse:min-h-11";
+
+/** A filter or view switch. */
+export const chipClass = (active: boolean) =>
+  `inline-flex items-center rounded-control border px-3 py-1.5 font-mono text-xs whitespace-nowrap transition-colors pointer-coarse:min-h-11 ${active ? "border-ink bg-ink text-paper" : "border-line bg-well text-muted hover:border-edge hover:text-ink"}`;
 
 export function Field({ label: text, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
-    <label className="block space-y-1.5">
+    <label className="block min-w-0 space-y-1.5">
       <span className="block font-mono text-xs font-medium text-ink">{text}</span>
       {children}
       {hint && <span className="block text-xs text-muted">{hint}</span>}
@@ -92,12 +113,12 @@ export function Field({ label: text, children, hint }: { label: string; children
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`glass ${className}`}>{children}</div>;
+export function Card({ children, id, className = "" }: { children: ReactNode; id?: string; className?: string }) {
+  return <div id={id} className={`glass ${className}`}>{children}</div>;
 }
 
 export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="font-dot text-4xl leading-none font-black break-words sm:text-5xl">{children}</h1>;
+  return <h1 className="font-dot text-3xl leading-none font-black break-words sm:text-5xl">{children}</h1>;
 }
 
 /** Heading for a panel or a group of panels. */
@@ -108,7 +129,7 @@ export function SectionTitle({ children, className = "" }: { children: ReactNode
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div>
+      <div className="min-w-0">
         <PageTitle>{title}</PageTitle>
         {subtitle && <div className="mt-2 text-sm text-muted">{subtitle}</div>}
       </div>

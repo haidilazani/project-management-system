@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireWorkspace } from "./auth";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Repo } from "./github";
 import type { Profile, Project } from "./types";
 
 export async function requireProject(slug: string, id: string) {
@@ -13,6 +15,17 @@ export async function requireProject(slug: string, id: string) {
     .maybeSingle<Project>();
   if (!project) notFound();
   return { ...ctx, project, base: `/w/${slug}/projects/${id}` };
+}
+
+/** The GitHub repo this project's code comes from, if one is linked. */
+export async function projectRepo(supabase: SupabaseClient, projectId: string) {
+  const { data, error } = await supabase
+    .from("project_repos")
+    .select("installation_id, repo_id, full_name, main_branch")
+    .eq("project_id", projectId)
+    .maybeSingle<Repo>();
+  if (error) throw new Error(error.message);
+  return data;
 }
 
 /** People on this project, for assignee pickers. */

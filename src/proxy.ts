@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+// The webhook has no session; it checks GitHub's signature itself.
+const PUBLIC_PATHS = ["/login", "/auth", "/api/github/webhook"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

@@ -24,6 +24,7 @@ export async function createIssue(formData: FormData) {
       type: s(formData, "type") || "bug",
       priority: s(formData, "priority") || "medium",
       assignee_id: orNull(s(formData, "assignee_id")),
+      milestone_id: orNull(s(formData, "milestone_id")),
       reporter_id: user.id,
       number: 0, // replaced by the set_issue_number trigger
     })
@@ -40,7 +41,7 @@ export async function updateIssue(formData: FormData) {
   const number = s(formData, "number");
   const { supabase } = await requireWorkspace(slug);
   const patch: Record<string, string | null> = {};
-  for (const key of ["title", "description", "type", "status", "priority", "assignee_id"]) {
+  for (const key of ["title", "description", "type", "status", "priority", "assignee_id", "milestone_id"]) {
     if (formData.has(key)) patch[key] = orNull(s(formData, key));
   }
   const { error } = await supabase.from("issues").update(patch).eq("id", s(formData, "issue_id"));

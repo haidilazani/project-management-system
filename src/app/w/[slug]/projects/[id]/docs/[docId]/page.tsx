@@ -21,7 +21,7 @@ export default async function DocPage({ params, searchParams }: PageProps<"/w/[s
 
   return (
     <div className="space-y-3">
-      <Link href={`${base}/docs`} className="block w-fit font-mono text-sm text-muted hover:text-ink">
+      <Link href={`${base}/docs`} className="tap block w-fit font-mono text-sm text-muted hover:text-ink">
         &lt; All documents
       </Link>
       <ErrorNote message={error} />

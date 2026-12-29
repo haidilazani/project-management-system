@@ -25,7 +25,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
           <Button className="w-full">Create workspace</Button>
         </form>
         <form action={signOut} className="mt-6">
-          <button className="text-sm text-muted underline">Sign out</button>
+          <button className="tap text-sm text-muted underline">Sign out</button>
         </form>
     </EntryShell>
   );
